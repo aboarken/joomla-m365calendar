@@ -91,6 +91,23 @@ class FeedController extends BaseController
     public const SESSION_KEY = 'com_m365calendar.feedtoken.new';
 
     /**
+     * This controller has no pages. Joomla runs display() for "feed.display" and for
+     * every unknown task, which would render the views without the checks of the
+     * display controller, so it always answers "not found".
+     *
+     * @param   boolean  $cachable   Unused.
+     * @param   array<string, string>  $urlparams  Unused.
+     *
+     * @return  static
+     *
+     * @since   0.1.3
+     */
+    public function display($cachable = false, $urlparams = [])
+    {
+        throw new \Exception(Text::_('JERROR_PAGE_NOT_FOUND'), 404);
+    }
+
+    /**
      * Serve the subscription feed of a Calendar menu item.
      *
      * @return  void
@@ -101,7 +118,7 @@ class FeedController extends BaseController
     {
         LogHelper::register();
 
-        $menu = $this->calendarMenuItem();
+        $menu = $this->calendarMenuItem(true);
 
         if ($menu === null) {
             $this->respond(404);
@@ -304,14 +321,9 @@ class FeedController extends BaseController
         $now    = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $ahead  = max(1, min(1095, (int) $params->get('feed_days_ahead', 180)));
         $back   = max(0, min(730, (int) $params->get('feed_days_back', 30)));
-        $filter = FilterResolver::resolve(
-            $preset,
-            new VisitorFilter(),
-            $calendarIds,
-            $now,
-            new \DateTimeZone($this->app->get('offset', 'UTC')),
-            new \DateTimeZone($this->app->get('offset', 'UTC'))
-        )->withRange($now->modify('-' . $back . ' days'), $now->modify('+' . $ahead . ' days'));
+        $siteTz = new \DateTimeZone($this->app->get('offset', 'UTC'));
+        $filter = FilterResolver::resolve($preset, new VisitorFilter(), $calendarIds, $now, $siteTz, $siteTz)
+            ->withRange($now->modify('-' . $back . ' days'), $now->modify('+' . $ahead . ' days'), $siteTz);
 
         $rows     = $calendarIds === [] ? [] : $repository->events($filter, $levels, 'start_asc', self::MAX_EVENTS);
         $detail   = (int) $params->get('show_detail_page', 1) === 1;
@@ -380,13 +392,18 @@ class FeedController extends BaseController
     /**
      * The Calendar menu item addressed by Itemid (published, of this component).
      *
+     * @param   boolean  $acceptCalendarVariable  Also accept the "calendar" request variable (feeds only).
+     *
      * @return  MenuItem|null
      *
      * @since   0.1.0
      */
-    private function calendarMenuItem(): ?MenuItem
+    private function calendarMenuItem(bool $acceptCalendarVariable = false): ?MenuItem
     {
-        $itemId = $this->input->getInt('Itemid', 0);
+        // Feeds of pages that guests may not see are addressed with "calendar=<menu item ID>"
+        // instead of an Itemid (see the Calendar view), because calendar apps send no login.
+        $itemId = $acceptCalendarVariable ? $this->input->getInt('calendar', 0) : 0;
+        $itemId = $itemId > 0 ? $itemId : $this->input->getInt('Itemid', 0);
         $menu   = $itemId > 0 ? $this->app->getMenu()->getItem($itemId) : null;
 
         if (!$menu instanceof MenuItem || $menu->component !== 'com_m365calendar' || ($menu->query['view'] ?? '') !== 'calendar') {

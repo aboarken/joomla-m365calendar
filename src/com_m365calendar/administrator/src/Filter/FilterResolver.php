@@ -35,7 +35,7 @@ final class FilterResolver
      * @param   integer[]           $accessibleIds Published calendars the visitor's view levels allow.
      * @param   \DateTimeImmutable  $now           Now.
      * @param   \DateTimeZone       $siteTz        Zone for fixed preset dates.
-     * @param   \DateTimeZone       $visitorTz     Zone for visitor dates.
+     * @param   \DateTimeZone       $visitorTz     Zone for visitor dates and for what "now" means for all-day events.
      *
      * @return  EffectiveFilter
      *
@@ -72,47 +72,50 @@ final class FilterResolver
         $subjectTerms  = $preset->keyword !== '' ? [$preset->keyword] : [];
         $locationTerms = array_values(array_filter([$preset->location, $visitor->location], static fn (string $v): bool => $v !== ''));
 
-        // Time bounds.
-        $endAfter    = null;
-        $startBefore = null;
-        $endBefore   = null;
+        // Time bounds. Every bound exists twice: as an instant for timed events and as
+        // "floating" wall-clock time for all-day events, which are stored as plain dates
+        // (midnight to midnight, written as UTC) and belong to a day, not to an instant.
+        $endAfter    = [null, null];
+        $startBefore = [null, null];
+        $endBefore   = [null, null];
+        $nowBound    = [$now, self::floating($now, $visitorTz)];
 
         foreach ([$preset->timeRange, $visitor->timeRange] as $range) {
             if ($range === 'upcoming') {
-                $endAfter = self::later($endAfter, $now);
+                $endAfter = self::tighten($endAfter, $nowBound, true);
             } elseif ($range === 'past') {
-                $endBefore = self::earlier($endBefore, $now);
+                $endBefore = self::tighten($endBefore, $nowBound, false);
             }
         }
 
         switch ($preset->dateMode) {
             case 'next':
-                $endAfter    = self::later($endAfter, $now);
-                $startBefore = self::earlier($startBefore, $now->modify('+' . $preset->days . ' days'));
+                $endAfter    = self::tighten($endAfter, $nowBound, true);
+                $startBefore = self::tighten($startBefore, self::shift($nowBound, '+' . $preset->days . ' days'), false);
                 break;
 
             case 'last':
-                $endAfter    = self::later($endAfter, $now->modify('-' . $preset->days . ' days'));
-                $startBefore = self::earlier($startBefore, $now);
+                $endAfter    = self::tighten($endAfter, self::shift($nowBound, '-' . $preset->days . ' days'), true);
+                $startBefore = self::tighten($startBefore, $nowBound, false);
                 break;
 
             case 'fixed':
                 if ($preset->dateFrom !== '') {
-                    $endAfter = self::later($endAfter, self::dayStart($preset->dateFrom, $siteTz));
+                    $endAfter = self::tighten($endAfter, self::dayBound($preset->dateFrom, $siteTz, 0), true);
                 }
 
                 if ($preset->dateTo !== '') {
-                    $startBefore = self::earlier($startBefore, self::dayStart($preset->dateTo, $siteTz)->modify('+1 day'));
+                    $startBefore = self::tighten($startBefore, self::dayBound($preset->dateTo, $siteTz, 1), false);
                 }
                 break;
         }
 
         if ($visitor->dateFrom !== '') {
-            $endAfter = self::later($endAfter, self::dayStart($visitor->dateFrom, $visitorTz));
+            $endAfter = self::tighten($endAfter, self::dayBound($visitor->dateFrom, $visitorTz, 0), true);
         }
 
         if ($visitor->dateTo !== '') {
-            $startBefore = self::earlier($startBefore, self::dayStart($visitor->dateTo, $visitorTz)->modify('+1 day'));
+            $startBefore = self::tighten($startBefore, self::dayBound($visitor->dateTo, $visitorTz, 1), false);
         }
 
         // Event type.
@@ -139,12 +142,86 @@ final class FilterResolver
             $subjectTerms,
             $locationTerms,
             $visitor->search,
-            $endAfter,
-            $startBefore,
-            $endBefore,
+            $endAfter[0],
+            $startBefore[0],
+            $endBefore[0],
             $allDay,
-            $impossible
+            $impossible,
+            $endAfter[1],
+            $startBefore[1],
+            $endBefore[1]
         );
+    }
+
+    /**
+     * Combine two bounds, keeping the later (lower bounds) or earlier (upper bounds) one,
+     * separately for the instant and the floating value.
+     *
+     * @param   array{0: \DateTimeImmutable|null, 1: \DateTimeImmutable|null}  $current  Current bound.
+     * @param   array{0: \DateTimeImmutable, 1: \DateTimeImmutable}            $bound    New bound.
+     * @param   boolean                                                        $lower    Lower bound (keep the later one).
+     *
+     * @return  array{0: \DateTimeImmutable, 1: \DateTimeImmutable}
+     *
+     * @since   0.1.3
+     */
+    private static function tighten(array $current, array $bound, bool $lower): array
+    {
+        return $lower
+            ? [self::later($current[0], $bound[0]), self::later($current[1], $bound[1])]
+            : [self::earlier($current[0], $bound[0]), self::earlier($current[1], $bound[1])];
+    }
+
+    /**
+     * Move a bound by a relative amount.
+     *
+     * @param   array{0: \DateTimeImmutable, 1: \DateTimeImmutable}  $bound     Bound.
+     * @param   string                                               $modifier  E.g. "+30 days".
+     *
+     * @return  array{0: \DateTimeImmutable, 1: \DateTimeImmutable}
+     *
+     * @since   0.1.3
+     */
+    private static function shift(array $bound, string $modifier): array
+    {
+        return [$bound[0]->modify($modifier), $bound[1]->modify($modifier)];
+    }
+
+    /**
+     * Midnight of a Y-m-d date (plus whole days) in a zone: as an instant and floating.
+     *
+     * The days are added in the zone itself, so a day with a clock change keeps its real length.
+     *
+     * @param   string         $date  Y-m-d.
+     * @param   \DateTimeZone  $tz    Zone.
+     * @param   integer        $days  Days to add.
+     *
+     * @return  array{0: \DateTimeImmutable, 1: \DateTimeImmutable}
+     *
+     * @since   0.1.3
+     */
+    private static function dayBound(string $date, \DateTimeZone $tz, int $days): array
+    {
+        $utc   = new \DateTimeZone('UTC');
+        $local = (new \DateTimeImmutable($date . ' 00:00:00', $tz))->modify('+' . $days . ' days');
+
+        return [$local->setTimezone($utc), new \DateTimeImmutable($local->format('Y-m-d H:i:s'), $utc)];
+    }
+
+    /**
+     * The wall-clock time of an instant in a zone, written as UTC ("floating"),
+     * for comparing with all-day events.
+     *
+     * @param   \DateTimeImmutable  $instant  Instant.
+     * @param   \DateTimeZone       $tz       Zone whose wall clock counts.
+     *
+     * @return  \DateTimeImmutable
+     *
+     * @since   0.1.3
+     */
+    public static function floating(\DateTimeImmutable $instant, \DateTimeZone $tz): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable($instant->setTimezone($tz)->format('Y-m-d H:i:s'), new \DateTimeZone('UTC'));
     }
 
     /**

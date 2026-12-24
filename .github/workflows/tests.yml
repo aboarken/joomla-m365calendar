@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.1', '8.2', '8.3', '8.4', '8.5']
+        php: ['8.1', '8.2', '8.3', '8.4', '8.5', '8.6']
     steps:
       - uses: actions/checkout@v4
 
@@ -42,8 +42,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 5.2.6: oldest tested 5.x (older plugin constructor); 5.4.11: latest 5.x; 6.2.1: latest 6.x.
-        joomla: ['5.2.6', '5.4.11', '6.2.1']
+        # 5.2.6: oldest tested 5.x (older plugin constructor); 5.4.12: latest 5.x; 6.2.2: latest 6.x.
+        joomla: ['5.2.6', '5.4.12', '6.2.2']
     env:
       JOOMLA_ROOT: ${{ github.workspace }}/.joomla
     steps:
@@ -79,25 +79,35 @@ jobs:
   integration:
     # Installs Joomla, installs the built package with Joomla's installer and
     # exercises it on a real database (see tests/Integration/run.sh).
-    name: Integration (Joomla ${{ matrix.joomla }}, ${{ matrix.db }}${{ matrix.upgrade_from && format(', upgrade from {0}', matrix.upgrade_from) || '' }})
+    name: Integration (Joomla ${{ matrix.joomla }}, ${{ matrix.db }}, PHP ${{ matrix.php }}${{ matrix.upgrade_from && format(', upgrade from {0}', matrix.upgrade_from) || '' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { joomla: '5.0.0', db: mysqli }
-          - { joomla: '5.4.11', db: mysqli }
-          - { joomla: '5.4.11', db: pgsql }
-          - { joomla: '6.2.1', db: mysqli }
-          - { joomla: '6.2.1', db: pgsql }
-          # Upgrade from the first public release instead of a fresh install.
-          - { joomla: '5.4.11', db: mysqli, upgrade_from: '0.1.1' }
+          - { joomla: '5.0.0', db: mysqli, php: '8.3' }
+          - { joomla: '5.4.12', db: mysqli, php: '8.3' }
+          - { joomla: '5.4.12', db: pgsql, php: '8.3' }
+          - { joomla: '6.2.2', db: mysqli, php: '8.3' }
+          - { joomla: '6.2.2', db: pgsql, php: '8.3' }
+          # PHP 8.5: strict, like the jobs above (any PHP notice fails the job).
+          - { joomla: '5.4.12', db: mysqli, php: '8.5' }
+          - { joomla: '6.2.2', db: mysqli, php: '8.5' }
+          - { joomla: '6.2.2', db: pgsql, php: '8.5' }
+          # PHP 8.6: Joomla's own files still raise deprecations there, which are
+          # tolerated; a notice from this extension's files still fails the job.
+          - { joomla: '5.4.12', db: mysqli, php: '8.6', allow_core_notices: '1' }
+          - { joomla: '6.2.2', db: mysqli, php: '8.6', allow_core_notices: '1' }
+          - { joomla: '6.2.2', db: pgsql, php: '8.6', allow_core_notices: '1' }
+          # Upgrades from the published releases instead of a fresh install.
+          - { joomla: '5.4.12', db: mysqli, php: '8.3', upgrade_from: '0.1.1' }
+          - { joomla: '6.2.2', db: mysqli, php: '8.5', upgrade_from: '0.1.2' }
     steps:
       - uses: actions/checkout@v4
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: ${{ matrix.php }}
           extensions: openssl, mbstring, zip, mysqli, pgsql, pdo_pgsql, gd, intl, simplexml, dom
           coverage: none
           ini-values: memory_limit=512M
@@ -122,6 +132,7 @@ jobs:
         env:
           UPGRADE_FROM_ZIP: ${{ matrix.upgrade_from && format('{0}/pkg_old.zip', runner.temp) || '' }}
           JOOMLA_VERSION: ${{ matrix.joomla }}
+          ALLOW_CORE_NOTICES: ${{ matrix.allow_core_notices || '0' }}
           DB_TYPE: ${{ matrix.db }}
           DB_HOST: 127.0.0.1
           DB_USER: joomla

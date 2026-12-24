@@ -31,7 +31,7 @@ final class EventNormalizerTest extends TestCase
             'end'                  => ['dateTime' => '2026-12-01T10:30:00.0000000', 'timeZone' => 'Europe/Berlin'],
             'isAllDay'             => false,
             'location'             => ['displayName' => 'Room 1'],
-            'categories'           => ['Board', 'Board', 'Finance'],
+            'categories'           => ['Board', 'Board', 'Finance', 'board', 'FINANCE'],
             'sensitivity'          => 'normal',
             'showAs'               => 'busy',
             'isCancelled'          => false,

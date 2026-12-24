@@ -6,11 +6,15 @@
 # package and checks that everything is removed.
 #
 #   DB_TYPE=mysqli|pgsql DB_HOST=127.0.0.1 DB_USER=joomla DB_PASS=joomla DB_NAME=joomla_it \
-#   JOOMLA_VERSION=5.4.11 tests/Integration/run.sh
+#   JOOMLA_VERSION=5.4.12 tests/Integration/run.sh
 #
 # Optional: JOOMLA_ZIP (local Joomla full package instead of downloading),
 # WORKDIR (default: a new temp dir), PORT (default 8089), PACKAGE_ZIP,
-# UPGRADE_FROM_ZIP (an older package zip to install first, to test upgrading).
+# UPGRADE_FROM_ZIP (an older package zip to install first, to test upgrading),
+# ALLOW_CORE_NOTICES=1 (for PHP versions that Joomla itself is not yet clean
+# on: PHP warnings and deprecations from Joomla's own files are tolerated,
+# anything from this extension's files and every fatal error still fails),
+# KEEP_SITE=1 (stop before the uninstall and keep the site for a manual look).
 #
 # The database must be empty; it is filled with a disposable Joomla site.
 #
@@ -20,13 +24,16 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-JOOMLA_VERSION="${JOOMLA_VERSION:-5.4.11}"
+JOOMLA_VERSION="${JOOMLA_VERSION:-5.4.12}"
 DB_TYPE="${DB_TYPE:-mysqli}"
 DB_HOST="${DB_HOST:-127.0.0.1}"
 DB_USER="${DB_USER:-joomla}"
 DB_PASS="${DB_PASS:-joomla}"
 DB_NAME="${DB_NAME:-joomla_it}"
 PORT="${PORT:-8089}"
+ALLOW_CORE_NOTICES="${ALLOW_CORE_NOTICES:-0}"
+# Paths of this extension inside a Joomla site.
+OWN_FILES='com_m365calendar|m365graph|m365calendarsync|pkg_m365calendar'
 WORKDIR="${WORKDIR:-$(mktemp -d)}"
 SITE="$WORKDIR/site"
 BASE="http://127.0.0.1:$PORT"
@@ -65,7 +72,11 @@ php installation/joomla.php install --site-name="M365 IT" --admin-user="Admin" -
 ok "Joomla installed"
 
 # PHP's built-in server needs an explicit site URL; show all PHP errors.
-sed -i "s#public \$live_site = '';#public \$live_site = '$BASE';#; s/public \$error_reporting = '[a-z]*'/public \$error_reporting = 'maximum'/" configuration.php
+# With ALLOW_CORE_NOTICES Joomla must not print errors into pages (its own
+# notices would break the session headers), so PHP's settings are used and
+# everything is written to the log instead.
+REPORTING=maximum; [ "$ALLOW_CORE_NOTICES" = 1 ] && REPORTING=default
+sed -i "s#public \$live_site = '';#public \$live_site = '$BASE';#; s/public \$error_reporting = '[a-z]*'/public \$error_reporting = '$REPORTING'/" configuration.php
 CLI=(php cli/joomla.php "--live-site=$BASE/")
 
 # Optional: install an older release first, so the next step is a real upgrade.
@@ -86,10 +97,15 @@ grep -q "installed successfully" "$WORKDIR/ext-update.log" || { cat "$WORKDIR/ex
 ok "package installed again (update path)"
 
 # --- In-site smoke test ----------------------------------------------------
-php "$ROOT/tests/Integration/smoke.php" "$SITE"
+php -d error_reporting=-1 -d display_errors=1 "$ROOT/tests/Integration/smoke.php" "$SITE" 2>&1 | tee "$WORKDIR/smoke.log"
+# PHP warnings or deprecations raised by this extension's own files fail the test on every PHP version.
+if grep -aE "(Warning|Deprecated|Notice): .*($OWN_FILES)" "$WORKDIR/smoke.log" > /dev/null; then fail "PHP notices from this extension in the smoke test"; fi
 
 # --- HTTP checks -----------------------------------------------------------
-php -d display_errors=1 -d error_log="$WORKDIR/php.log" -S "127.0.0.1:$PORT" -t "$SITE" > "$WORKDIR/server.log" 2>&1 &
+# Normally errors are also printed into the page, where the checks below find
+# them; with ALLOW_CORE_NOTICES they only go to the log, which is filtered.
+DISPLAY_ERRORS=1; [ "$ALLOW_CORE_NOTICES" = 1 ] && DISPLAY_ERRORS=0
+php -d error_reporting=-1 -d display_errors="$DISPLAY_ERRORS" -d log_errors=1 -d error_log="$WORKDIR/php.log" -S "127.0.0.1:$PORT" -t "$SITE" > "$WORKDIR/server.log" 2>&1 &
 SERVER_PID=$!
 for _ in $(seq 1 50); do curl -fs -o /dev/null "$BASE/index.php" && break; sleep 0.2; done
 
@@ -137,6 +153,20 @@ expect 304 "conditional feed request" -H "If-None-Match: $ETAG" "$BASE/index.php
 
 expect 404 "personal feed without a token" "$BASE/index.php/smoke-personal/feed.ics"
 expect 404 "personal feed with an unknown token" "$BASE/index.php/smoke-personal/feed.ics?token=$(printf 'a%.0s' $(seq 1 64))"
+# Pages exist only under a Calendar menu item: no other task may render them without one (and so without its preset filters).
+expect 404 "calendar page through the feed controller" "$BASE/index.php?option=com_m365calendar&task=feed.display&view=calendar"
+hasnt "Board meeting" "no events are listed there"
+expect 404 "calendar page through an unknown feed task" "$BASE/index.php?option=com_m365calendar&task=feed.anything&view=calendar"
+# A "Registered" page: calendar apps send only the token, never a login.
+TOKEN="$(cat "$WORKDIR/personal-token.txt")"
+expect 200 "page with the personal link's menu item is reachable" "$BASE/index.php/smoke-personal"
+STAFF_ID="$(cat "$WORKDIR/staff-menu-id.txt")"
+[ -n "$STAFF_ID" ] || fail "menu item smoke-staff not found"
+expect 200 "personal feed of a Registered page with a valid token" "$BASE/index.php?option=com_m365calendar&task=feed.serve&format=ics&calendar=$STAFF_ID&token=$TOKEN"
+has "BEGIN:VCALENDAR" "it is an iCalendar file"
+has "Staff only event" "it contains the Registered calendar"
+expect 404 "the same feed with a wrong token" "$BASE/index.php?option=com_m365calendar&task=feed.serve&format=ics&calendar=$STAFF_ID&token=$(printf 'b%.0s' $(seq 1 64))"
+expect 404 "the same feed without a token" "$BASE/index.php?option=com_m365calendar&task=feed.serve&format=ics&calendar=$STAFF_ID"
 ICS_ID="${EVENT_URL##*/}"
 expect 200 "single-event .ics" "$BASE/index.php/smoke-events?task=feed.event&format=ics&id=$ICS_ID"
 has "BEGIN:VEVENT" "single event exported"
@@ -145,12 +175,22 @@ expect 303 "creating a personal link needs a CSRF token" -X POST "$BASE/index.ph
 expect 200 "administrator login page" "$BASE/administrator/index.php?option=com_m365calendar"
 hasnt "Sync now" "backend is not reachable without logging in"
 
-if [ -s "$WORKDIR/php.log" ]; then cat "$WORKDIR/php.log"; fail "PHP errors were logged"; fi
-ok "no PHP errors logged"
+if [ "$ALLOW_CORE_NOTICES" = 1 ]; then
+  if grep -aE "$OWN_FILES|Fatal error|Uncaught" "$WORKDIR/php.log" > "$WORKDIR/php-own.log" 2>/dev/null; then cat "$WORKDIR/php-own.log"; fail "PHP errors from this extension were logged"; fi
+  ok "no PHP errors from this extension logged ($(sort -u "$WORKDIR/php.log" 2>/dev/null | grep -c . || true) distinct notices from Joomla itself tolerated)"
+else
+  if [ -s "$WORKDIR/php.log" ]; then cat "$WORKDIR/php.log"; fail "PHP errors were logged"; fi
+  ok "no PHP errors logged"
+fi
 
 # --- Scheduler -------------------------------------------------------------
 "${CLI[@]}" scheduler:list > "$WORKDIR/scheduler.log" 2>&1 || { cat "$WORKDIR/scheduler.log"; fail "scheduler:list"; }
 ok "scheduler CLI runs with the task plugin enabled"
+
+if [ "${KEEP_SITE:-0}" = 1 ]; then
+  echo; echo "Site kept in $SITE (admin / Integr4tion!Test-pw). Start it with: php -S 127.0.0.1:$PORT -t $SITE"
+  exit 0
+fi
 
 # --- Uninstall -------------------------------------------------------------
 kill "$SERVER_PID" 2>/dev/null || true; SERVER_PID=""

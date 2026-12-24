@@ -86,16 +86,25 @@ final class EventQueryBuilder
             );
         }
 
-        if ($filter->endAfter !== null) {
-            $query->where($e('end_utc') . ' > ' . $this->bindOne($query, self::sql($filter->endAfter)));
-        }
+        foreach ([['endAfter', 'end_utc', '>'], ['startBefore', 'start_utc', '<'], ['endBefore', 'end_utc', '<=']] as [$bound, $column, $operator]) {
+            if ($filter->{$bound} === null) {
+                continue;
+            }
 
-        if ($filter->startBefore !== null) {
-            $query->where($e('start_utc') . ' < ' . $this->bindOne($query, self::sql($filter->startBefore)));
-        }
+            $instant  = self::sql($filter->{$bound});
+            $floating = self::sql($filter->allDayBound($bound));
 
-        if ($filter->endBefore !== null) {
-            $query->where($e('end_utc') . ' <= ' . $this->bindOne($query, self::sql($filter->endBefore)));
+            if ($floating === $instant || $filter->allDay === false) {
+                $query->where($e($column) . ' ' . $operator . ' ' . $this->bindOne($query, $instant));
+            } elseif ($filter->allDay === true) {
+                $query->where($e($column) . ' ' . $operator . ' ' . $this->bindOne($query, $floating));
+            } else {
+                // All-day events are stored as plain dates, so they get the local wall-clock bound.
+                $query->where(
+                    '((' . $e('all_day') . ' = 0 AND ' . $e($column) . ' ' . $operator . ' ' . $this->bindOne($query, $instant) . ')'
+                    . ' OR (' . $e('all_day') . ' = 1 AND ' . $e($column) . ' ' . $operator . ' ' . $this->bindOne($query, $floating) . '))'
+                );
+            }
         }
 
         if ($filter->allDay !== null) {

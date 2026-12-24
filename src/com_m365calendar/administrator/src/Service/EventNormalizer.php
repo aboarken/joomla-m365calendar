@@ -91,8 +91,12 @@ final class EventNormalizer
 
             $category = self::cleanText($category, 191);
 
-            if ($category !== '' && !\in_array($category, $categories, true)) {
-                $categories[] = $category;
+            // One entry per name, whatever its case: MySQL's key on (event, category)
+            // does not tell "Team" from "team", and a duplicate would fail the whole sync.
+            $key = mb_strtolower($category);
+
+            if ($category !== '' && !isset($categories[$key])) {
+                $categories[$key] = $category;
             }
 
             if (\count($categories) >= self::MAX_CATEGORIES) {
@@ -119,7 +123,7 @@ final class EventNormalizer
             $end,
             $allDay,
             self::cleanText(\is_string($item['showAs'] ?? null) ? $item['showAs'] : '', 32),
-            $categories,
+            array_values($categories),
             self::cleanUrl(\is_string($item['webLink'] ?? null) ? $item['webLink'] : ''),
             $lastModified
         );

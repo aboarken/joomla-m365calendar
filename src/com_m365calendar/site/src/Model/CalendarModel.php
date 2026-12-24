@@ -14,6 +14,7 @@ namespace Joomla\Component\M365calendar\Site\Model;
 
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\ListModel;
 use Joomla\Component\M365calendar\Administrator\Filter\EffectiveFilter;
 use Joomla\Component\M365calendar\Administrator\Filter\FilterResolver;
@@ -21,7 +22,6 @@ use Joomla\Component\M365calendar\Administrator\Filter\PresetFilter;
 use Joomla\Component\M365calendar\Administrator\Filter\VisitorFilter;
 use Joomla\Component\M365calendar\Site\Service\EventRepository;
 use Joomla\Database\QueryInterface;
-use Joomla\Registry\Registry;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -103,12 +103,18 @@ class CalendarModel extends ListModel
         $app    = Factory::getApplication();
         $input  = $app->getInput();
         $menu   = $app->getMenu()->getActive();
-        $itemId = $menu && $menu->component === 'com_m365calendar' ? (int) $menu->id : 0;
+        $itemId = $menu && $menu->component === 'com_m365calendar' && ($menu->query['view'] ?? '') === 'calendar' ? (int) $menu->id : 0;
+
+        // The list only exists under a Calendar menu item: without one there are no
+        // preset filters, so nothing may be shown, whichever controller task got here.
+        if ($itemId === 0) {
+            throw new \Exception(Text::_('JERROR_PAGE_NOT_FOUND'), 404);
+        }
 
         // Display options: component options merged with the menu item.
         $params = $app->getParams('com_m365calendar');
         // Preset filters: the menu item's own params only.
-        $menuParams = $itemId ? $menu->getParams() : new Registry();
+        $menuParams = $menu->getParams();
 
         $this->setState('params', $params);
         $this->setState('menu.params', $menuParams);
@@ -259,7 +265,7 @@ class CalendarModel extends ListModel
 
         if ($this->getState('display.mode') === 'month') {
             [$from, $to] = $this->monthRange();
-            $filter      = $filter->withRange($from, $to);
+            $filter      = $filter->withRange($from, $to, $this->userTimezone());
         }
 
         return $this->effective = $filter;

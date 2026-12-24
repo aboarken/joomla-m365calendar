@@ -4,6 +4,48 @@ All notable changes to this project are documented here. The project uses
 [Semantic Versioning](https://semver.org/). Every version that changes the
 database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
+## [0.1.3] - 2026-12-24
+
+Second audit, with an independent code review, plus PHP 8.5 and 8.6.
+
+### Security
+- The calendar page could be opened without a Calendar menu item through
+  `task=feed.display` (or any unknown `feed.*` task). The menu item's preset
+  filters (calendars, categories, keyword, dates) were then not applied, so a
+  visitor could list every event of every published calendar **that their
+  access level already allowed**. Access levels and unpublished calendars were
+  always respected. The feed controller now answers "not found" and the list
+  model refuses to work without a Calendar menu item.
+- Calendar titles and Microsoft's request-id are escaped in the messages of
+  **Sync now** and **Test connection**.
+- When a calendar is pointed at another mailbox or calendar ID, the events of
+  the old source are removed at once instead of staying visible until the next
+  successful sync.
+
+### Fixed
+- Personal feed links did not work for menu items that guests cannot see (for
+  example *Registered*): Joomla redirected the calendar app to the login page.
+  Such pages now give out a link that is not below the protected page (see the
+  README). Links of pages that guests can see are unchanged. A public link is
+  no longer offered on a page guests cannot see.
+- All-day events were compared with date filters as if they started at
+  midnight UTC. On sites not in UTC they could appear one day outside a
+  "from"/"to" date, stay "upcoming" for hours after they ended, or vanish
+  hours early; the same applied to the month view and the feed window. They
+  are now compared with the local date.
+- A "to" date on a day with a clock change lost (or gained) an hour.
+- MySQL/MariaDB: an event with two categories that differ only in case (for
+  example "Team" and "team") made the whole calendar fail to sync.
+
+### Added
+- PHP 8.6: unit tests run on PHP 8.1–8.6; the integration test also runs on
+  PHP 8.5 and 8.6 (Joomla 5.4.12 and 6.2.2, MySQL and PostgreSQL). No change to
+  the extension's code was needed. Joomla itself still logs deprecation
+  notices on PHP 8.6; the test tolerates those and fails on any from this
+  extension.
+- Integration test: checks for the points above, an upgrade from 0.1.2, and
+  the newest Joomla releases (5.4.12, 6.2.2).
+
 ## [0.1.2] - 2026-11-24
 
 Fixes found by installing the package on real Joomla sites (Joomla 5.0.0, 5.2, 5.4
@@ -78,6 +120,7 @@ First public release. Not yet tested on a live Joomla site.
 - Release workflow: pushing a tag `v<version>` builds the package and publishes it as a GitHub release.
 - Joomla 6 support for the task plugin's constructor (Joomla 5 still gets the dispatcher it requires).
 
+[0.1.3]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.1.3
 [0.1.2]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.1.2
 [0.1.1]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.1.1
 [0.1.0]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.1.0

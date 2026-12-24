@@ -58,11 +58,14 @@ final class SyncMessageHelper
         $messages = [];
 
         foreach ($result->getCalendars() as $calendar) {
+            // Messages are shown as HTML.
+            $title = htmlspecialchars($calendar->title, ENT_QUOTES, 'UTF-8');
+
             if ($calendar->success) {
                 $messages[] = [
                     $test
-                        ? Text::sprintf('COM_M365CALENDAR_TEST_CALENDAR_OK', $calendar->title)
-                        : Text::sprintf('COM_M365CALENDAR_SYNC_CALENDAR_OK', $calendar->title, $calendar->count),
+                        ? Text::sprintf('COM_M365CALENDAR_TEST_CALENDAR_OK', $title)
+                        : Text::sprintf('COM_M365CALENDAR_SYNC_CALENDAR_OK', $title, $calendar->count),
                     'message',
                 ];
                 continue;
@@ -71,10 +74,11 @@ final class SyncMessageHelper
             $messages[] = [
                 Text::sprintf(
                     'COM_M365CALENDAR_SYNC_CALENDAR_FAILED',
-                    $calendar->title,
+                    $title,
                     Text::_('COM_M365CALENDAR_SYNC_ERROR_' . strtoupper($calendar->errorKind ?: 'http')),
                     $calendar->statusCode,
-                    $calendar->requestId !== '' ? $calendar->requestId : '-'
+                    // A response header value: only the characters a request-id can have.
+                    $calendar->requestId !== '' ? (preg_replace('/[^A-Za-z0-9-]/', '', $calendar->requestId) ?: '-') : '-'
                 ),
                 'error',
             ];

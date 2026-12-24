@@ -131,7 +131,20 @@ class CalendarTable extends Table
             $this->created = $date;
         }
 
-        return parent::store($updateNulls);
+        // Events belong to the mailbox they were read from. When a calendar is pointed
+        // at another mailbox or calendar, the stored events must not stay visible until
+        // (or, if the new source cannot be read, long after) the next sync.
+        $sourceChanged = (int) $this->id > 0 && $this->sourceChanged();
+
+        if (!parent::store($updateNulls)) {
+            return false;
+        }
+
+        if ($sourceChanged) {
+            $this->purgeEvents((int) $this->id);
+        }
+
+        return true;
     }
 
     /**
@@ -151,6 +164,22 @@ class CalendarTable extends Table
             return false;
         }
 
+        $this->purgeEvents($id);
+
+        return true;
+    }
+
+    /**
+     * Delete a calendar's events, their categories and its sync status.
+     *
+     * @param   integer  $id  Calendar ID.
+     *
+     * @return  void
+     *
+     * @since   0.1.3
+     */
+    private function purgeEvents(int $id): void
+    {
         $db  = $this->_db;
         $sub = $db->getQuery(true)
             ->select($db->quoteName('id'))
@@ -175,7 +204,31 @@ class CalendarTable extends Table
         foreach ($queries as $query) {
             $db->setQuery($query)->execute();
         }
+    }
 
-        return true;
+    /**
+     * Whether mailbox or calendar ID differ from the stored row.
+     *
+     * @return  boolean
+     *
+     * @since   0.1.3
+     */
+    private function sourceChanged(): bool
+    {
+        $db    = $this->_db;
+        $id    = (int) $this->id;
+        $query = $db->getQuery(true)
+            ->select($db->quoteName(['mailbox', 'graph_calendar_id']))
+            ->from($db->quoteName('#__m365calendar_calendars'))
+            ->where($db->quoteName('id') . ' = :id')
+            ->bind(':id', $id, ParameterType::INTEGER);
+        $old = $db->setQuery($query)->loadObject();
+
+        if ($old === null) {
+            return false;
+        }
+
+        return mb_strtolower(trim((string) $old->mailbox)) !== mb_strtolower(trim((string) $this->mailbox))
+            || (string) $old->graph_calendar_id !== (string) $this->graph_calendar_id;
     }
 }
