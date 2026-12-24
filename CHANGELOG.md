@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The project uses
 [Semantic Versioning](https://semver.org/). Every version that changes the
 database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
+## [0.2.1] - 2026-12-24
+
+### Changed
+- The "Access denied" (HTTP 403) message after **Sync now** / **Test
+  connection** now names the Exchange Online PowerShell command to run and
+  what its result means, instead of only saying to check the management
+  scope and role assignment.
+- README: new section "Access denied for a mailbox" with the command for each
+  check (service principal, management scope, role assignment) and the fix
+  for each result.
+
 ## [0.2.0] - 2026-12-24
 
 Client secret authentication as an alternative to the certificate.
@@ -145,6 +156,7 @@ First public release. Not yet tested on a live Joomla site.
 - Release workflow: pushing a tag `v<version>` builds the package and publishes it as a GitHub release.
 - Joomla 6 support for the task plugin's constructor (Joomla 5 still gets the dispatcher it requires).
 
+[0.2.1]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.1
 [0.2.0]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.0
 [0.1.3]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.1.3
 [0.1.2]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.1.2

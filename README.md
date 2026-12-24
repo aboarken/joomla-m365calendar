@@ -166,6 +166,71 @@ Test-ServicePrincipalAuthorization -Identity <AppId> -Resource ceo@contoso.com
 
 `InScope` must be `True` for the first and `False` for the second. Changes can take a while (up to about two hours) to apply. **Remember to remove any tenant-wide `Calendars.*` consent in Entra** (see the Entra section), otherwise the scope does not restrict anything.
 
+
+### Access denied for a mailbox
+
+**Sync now** or **Test connection** reports "Access denied" (HTTP 403) when the sign-in worked but Exchange Online does not let the app read that mailbox. Work through these checks in Exchange Online PowerShell (`Connect-ExchangeOnline`, as an Exchange administrator). `<AppId>` is the Client ID from the Options, `<ObjectId>` the Enterprise Application's Object ID.
+
+1. **Ask Exchange what the app may do with the mailbox.** Use the address exactly as entered in the calendar's *Mailbox* field:
+
+```powershell
+Test-ServicePrincipalAuthorization -Identity <AppId> -Resource board@contoso.com | Format-Table RoleName, GrantedPermissions, AllowedResourceScope, ScopeType, InScope
+```
+
+   | Result | Meaning | Go to |
+   |---|---|---|
+   | A row with `Application Calendars.Read` and `InScope` = `True` | Access is granted. If the assignment or scope was changed recently, wait (up to about two hours) and sync again. | step 5 |
+   | A row with `InScope` = `False` | The role is assigned, but this mailbox is not in the management scope. | step 3 |
+   | No rows | There is no role assignment for this app. | step 4 |
+   | Error "service principal not found" | The app is not registered in Exchange Online, or with the wrong Object ID. | step 2 |
+
+2. **Check the service principal.** Its `AppId` must be the Client ID and its `ObjectId` the Object ID shown under **Enterprise applications** in Entra (not the one under App registrations):
+
+```powershell
+Get-ServicePrincipal | Format-Table DisplayName, AppId, ObjectId
+```
+
+   If it is missing or has the wrong Object ID, remove the wrong one (`Remove-ServicePrincipal -Identity <wrong ObjectId>`) and run step 1 of the setup above again, then the role assignment (step 4 here).
+
+3. **Check the management scope.** Show its filter and the mailboxes it matches:
+
+```powershell
+Get-ManagementScope "Joomla M365 Calendar mailboxes" | Format-List Name, RecipientFilter
+```
+
+```powershell
+Get-Recipient -RecipientPreviewFilter (Get-ManagementScope "Joomla M365 Calendar mailboxes").RecipientFilter | Format-Table Name, PrimarySmtpAddress
+```
+
+   If the mailbox is not in the list:
+   - Scope that lists addresses: write the filter again with the mailbox added. The address must be the mailbox's **primary** SMTP address, not an alias (`Get-Mailbox board@contoso.com | Select PrimarySmtpAddress`).
+
+```powershell
+Set-ManagementScope "Joomla M365 Calendar mailboxes" -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'board@contoso.com' -or PrimarySmtpAddress -eq 'training@contoso.com' -or PrimarySmtpAddress -eq 'new@contoso.com'"
+```
+
+   - Scope that uses a group: add the mailbox to that mail-enabled security group (Exchange admin center or `Add-DistributionGroupMember "Joomla Calendars" -Member new@contoso.com`). Members of nested groups are not included.
+
+4. **Check the role assignment.** It must exist, be enabled, use the role `Application Calendars.Read` and point to your scope:
+
+```powershell
+Get-ManagementRoleAssignment -RoleAssignee <ObjectId> | Format-List Name, Role, CustomResourceScope, RoleAssignmentDelegationType, Enabled
+```
+
+   If nothing is returned, create it (step 3 of the setup above). If `CustomResourceScope` names another scope, change it:
+
+```powershell
+Set-ManagementRoleAssignment -Identity "<Name from the output above>" -CustomResourceScope "Joomla M365 Calendar mailboxes"
+```
+
+5. **Run the test from step 1 again**, wait if you changed anything (changes can take up to about two hours to apply), then use **Test connection** in Joomla.
+
+Still denied with `InScope` = `True`?
+
+- The calendar's **Calendar ID** belongs to another mailbox or is a calendar shared *into* this mailbox from someone else's. Clear the field to use the mailbox's default calendar, or put the owner's mailbox in *Mailbox*.
+- The mailbox is not an Exchange Online mailbox (on-premises, or a user without a mailbox licence).
+- The app registration in the Options is not the one you gave access to: compare the Client ID in the Options with `<AppId>`.
+
 ## Configure the component
 
 **Components → Microsoft 365 Calendar → Options**
@@ -302,7 +367,7 @@ Only these event fields are stored: subject, start, end, all-day flag, location 
 | Symptom | Cause / fix |
 |---|---|
 | "Authentication failed" | Wrong tenant/client ID, certificate not uploaded to *this* app registration, certificate expired, or the client secret is wrong (`AADSTS7000215`: usually the Secret ID was pasted instead of the Value) or expired (`AADSTS7000222`). The error message after **Test connection** or **Sync now** shows the HTTP status, Microsoft's `AADSTS` error code and the request-id (for example `AADSTS700016`: the client ID does not exist in that tenant; `AADSTS700027`: the certificate is not the one uploaded to the app registration). |
-| "Access denied" (HTTP 403) for a mailbox | Mailbox not in the management scope, role assignment missing, or changes not applied yet. Run `Test-ServicePrincipalAuthorization`. |
+| "Access denied" (HTTP 403) for a mailbox | Mailbox not in the management scope, role assignment missing, or changes not applied yet. Follow [Access denied for a mailbox](#access-denied-for-a-mailbox). |
 | Access to mailboxes outside the scope | A tenant-wide `Calendars.*` consent still exists in Entra. Remove it. |
 | "Mailbox or calendar not found" (404) | Typo in the mailbox, or the calendar ID belongs to another mailbox. Leave the calendar ID empty for the default calendar. |
 | "Not configured" although a client secret was saved | The site's `$secret` in `configuration.php` changed, so the stored secret cannot be decrypted. Enter the client secret again. |
@@ -371,7 +436,7 @@ Build the installable package:
 php build/build.php
 ```
 
-The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365calendar-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365calendar.xml`). `php build/build.php --version=0.2.0` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
+The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365calendar-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365calendar.xml`). `php build/build.php --version=0.2.1` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
 
 Versioning follows SemVer; every release adds an entry to `CHANGELOG.md` and, when the schema changes, `sql/updates/mysql/<version>.sql` and `sql/updates/postgresql/<version>.sql`.
 
