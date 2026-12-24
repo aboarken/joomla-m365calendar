@@ -360,6 +360,103 @@ $check($table->delete($ids['hr']), 'calendar deleted');
 $check($count($db->quoteName('calendar_id') . ' = ' . $ids['hr']) === 0, 'its events are deleted');
 $check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365calendar_sync') . ' WHERE ' . $db->quoteName('calendar_id') . ' = ' . $ids['hr']) === 0, 'its sync status is deleted');
 
+echo "Options form (connection settings)\n";
+
+// The same form, filter and validation that com_config runs when the Options are saved.
+\Joomla\CMS\Form\Form::addFormPath(JPATH_ADMINISTRATOR . '/components/com_m365calendar');
+$app->getLanguage()->load('com_m365calendar', JPATH_ADMINISTRATOR . '/components/com_m365calendar');
+$app->getLanguage()->load('com_m365calendar', JPATH_ADMINISTRATOR);
+
+$optionsForm = $container->get(\Joomla\CMS\Form\FormFactoryInterface::class)->createForm('com_m365calendar.options', ['control' => 'jform']);
+$optionsForm->loadFile('config', false, '/config');
+
+$connectionKeys = ['tenant_id', 'client_id', 'auth_method', 'client_secret', 'certificate_path', 'private_key_path'];
+$stored         = \Joomla\CMS\Component\ComponentHelper::getParams('com_m365calendar');
+$siteSecret     = (string) $app->get('secret', '');
+$clientSecret   = 'abc8Q~dEfGhIjKlMnOpQrStUvWxYz0123456789_';
+$other          = ['sync_days_back' => '30', 'sync_days_ahead' => '365', 'lock_minutes' => '15'];
+
+// Returns [valid, filtered data, messages]; like com_config, stores the filtered data when valid.
+$saveOptions = static function (array $data) use ($optionsForm, $stored, $connectionKeys): array {
+    $filtered = $optionsForm->filter($data);
+    $valid    = $optionsForm->validate($filtered) === true;
+    $messages = implode(' | ', array_map(static fn ($e) => $e instanceof \Throwable ? $e->getMessage() : (string) $e, $optionsForm->getErrors()));
+
+    if ($valid) {
+        foreach ($connectionKeys as $key) {
+            $stored->set($key, $filtered[$key] ?? '');
+        }
+    }
+
+    return [$valid, $filtered, $messages];
+};
+
+$users     = $container->get(\Joomla\CMS\User\UserFactoryInterface::class);
+$superUser = $users->loadUserById((int) $scalar(
+    'SELECT ' . $db->quoteName('user_id') . ' FROM ' . $db->quoteName('#__user_usergroup_map') . ' WHERE ' . $db->quoteName('group_id') . ' = 8'
+));
+$app->loadIdentity($superUser);
+$check($superUser->authorise('core.admin', 'com_m365calendar'), 'acting as a Super User');
+
+$tenant = 'tenant-under-test.example.org';
+$client = '11111111-2222-3333-4444-555555555555';
+
+[$valid, $filtered, $messages] = $saveOptions($other + ['tenant_id' => $tenant, 'client_id' => $client, 'auth_method' => 'secret', 'client_secret' => '3f2504e0-4f89-41d3-9a0c-0305e82c3301']);
+$check(!$valid && str_contains($messages, 'Secret ID'), 'a Secret ID (GUID) is refused as client secret');
+
+[$valid, $filtered, $messages] = $saveOptions($other + ['tenant_id' => $tenant, 'client_id' => $client, 'auth_method' => 'secret', 'client_secret' => '']);
+$check(!$valid, 'client secret authentication without a secret is refused');
+
+[$valid, $filtered, $messages] = $saveOptions($other + ['tenant_id' => $tenant, 'client_id' => $client, 'auth_method' => 'secret', 'client_secret' => $clientSecret]);
+$check($valid, 'a client secret is accepted' . ($valid ? '' : ": $messages"));
+$encrypted = (string) $stored->get('client_secret');
+$check(str_starts_with($encrypted, 'enc1:') && !str_contains(json_encode($filtered), $clientSecret), 'only the encrypted client secret reaches the database');
+$check(\Joomla\Component\M365calendar\Administrator\Helper\SecretCipher::decrypt($encrypted, $siteSecret) === $clientSecret, 'it decrypts with the site secret');
+
+$settings = \Joomla\Component\M365calendar\Administrator\Service\ConnectionSettingsFactory::fromParams($stored, $siteSecret);
+$check($settings->usesSecret() && $settings->clientSecret === $clientSecret && $settings->isComplete(), 'the sync gets the client secret');
+$settings->validate(JPATH_ROOT);
+$check(!\Joomla\Component\M365calendar\Administrator\Service\ConnectionSettingsFactory::fromParams($stored, 'another-site-secret')->isComplete(), 'with another site secret the connection is "not configured", not a wrong secret');
+
+[$valid, $filtered] = $saveOptions($other + ['tenant_id' => $tenant, 'client_id' => $client, 'auth_method' => 'secret', 'client_secret' => '']);
+$check($valid && $stored->get('client_secret') === $encrypted, 'an empty secret field keeps the stored secret');
+
+[$valid] = $saveOptions($other + ['tenant_id' => $tenant, 'client_id' => $client, 'auth_method' => 'secret', 'client_secret' => $encrypted]);
+$check(!$valid && $stored->get('client_secret') === $encrypted, 'an encrypted value is not accepted as a secret');
+
+// A user who may change the options (core.options) but not the connection (core.admin).
+$app->loadIdentity(new \Joomla\CMS\User\User());
+$check(!$app->getIdentity()->authorise('core.admin', 'com_m365calendar'), 'acting as a user without core.admin');
+$before = array_map(static fn (string $key) => (string) $stored->get($key), array_combine($connectionKeys, $connectionKeys));
+$now    = static fn () => array_map(static fn (string $key) => (string) $stored->get($key), array_combine($connectionKeys, $connectionKeys));
+
+$html = '';
+
+foreach ($connectionKeys as $key) {
+    $html .= $optionsForm->getInput($key);
+}
+
+$check(
+    !str_contains($html, $tenant) && !str_contains($html, $client) && !str_contains($html, 'enc1:') && !str_contains($html, 'type="text"') && !str_contains($html, 'type="password"'),
+    'the form shows such a user no connection value and no input'
+);
+
+[$valid, $filtered, $messages] = $saveOptions($other + array_fill_keys($connectionKeys, ''));
+$check($valid && $now() === $before, 'saving the options as such a user keeps the connection' . ($valid ? '' : ": $messages"));
+
+[$valid] = $saveOptions($other + ['tenant_id' => 'evil.example.com', 'client_id' => '', 'auth_method' => 'certificate', 'client_secret' => 'attacker-secret-value-1234', 'certificate_path' => '/tmp/evil.pem', 'private_key_path' => '']);
+$check($valid && $now() === $before, 'changed and emptied connection values from such a user are ignored');
+
+[$valid, $filtered, $messages] = $saveOptions($other);
+$check(!$valid && $now() === $before && str_contains($messages, 'only a Super User'), 'a request from such a user that leaves the connection out is refused');
+
+// Back to a certificate: the secret is removed and the paths are validated again.
+$app->loadIdentity($superUser);
+[$valid, $filtered, $messages] = $saveOptions($other + ['tenant_id' => $tenant, 'client_id' => $client, 'auth_method' => 'certificate', 'client_secret' => '', 'certificate_path' => JPATH_ROOT . '/configuration.php', 'private_key_path' => '']);
+$check(!$valid && str_contains($messages, 'inside the Joomla folder'), 'certificate paths inside the web root are still refused');
+[$valid] = $saveOptions($other + ['tenant_id' => '', 'client_id' => '', 'auth_method' => 'certificate', 'client_secret' => $clientSecret, 'certificate_path' => '', 'private_key_path' => '']);
+$check($valid && (string) $stored->get('client_secret') === '', 'switching to a certificate removes the stored client secret');
+
 echo "Menu item for the HTTP checks\n";
 
 $componentId = (int) $scalar('SELECT ' . $db->quoteName('extension_id') . ' FROM ' . $db->quoteName('#__extensions') . ' WHERE ' . $db->quoteName('element') . ' = ' . $db->quote('com_m365calendar'));

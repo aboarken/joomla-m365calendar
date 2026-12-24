@@ -17,6 +17,7 @@ use Joomla\CMS\Form\FormRule;
 use Joomla\CMS\Language\Text;
 use Joomla\Registry\Registry;
 use M365Graph\Certificate\CertificateLoader;
+use M365Graph\ConnectionSettings;
 use M365Graph\Exception\ConfigurationException;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -51,7 +52,10 @@ class M365keyfileRule extends FormRule
     {
         $value = trim((string) $value);
 
-        if ($value === '') {
+        // Paths are not used (and not checked) while the app authenticates with a client secret.
+        $secret = $input instanceof Registry && (string) $input->get('auth_method', '') === ConnectionSettings::AUTH_SECRET;
+
+        if ($value === '' || $secret) {
             return true;
         }
 

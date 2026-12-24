@@ -87,7 +87,7 @@ class M365calendarComponent extends MVCComponent implements BootableExtensionInt
         return new SyncService(
             new DatabaseEventStore($this->getDatabase()),
             static fn (ConnectionSettings $settings): GraphClientInterface => Client::create($settings, JPATH_ROOT),
-            ConnectionSettingsFactory::fromParams($params),
+            ConnectionSettingsFactory::fromParams($params, (string) Factory::getApplication()->get('secret', '')),
             SyncOptions::fromParams($params, Factory::getApplication()->get('offset', 'UTC')),
             LogHelper::logger(),
             null,

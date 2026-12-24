@@ -22,7 +22,7 @@ use M365Graph\Jwt\ClientAssertionBuilder;
 // phpcs:enable PSR1.Files.SideEffects
 
 /**
- * Obtains app-only access tokens with a certificate client assertion.
+ * Obtains app-only access tokens with a certificate client assertion or a client secret.
  *
  * The token is only kept in memory on this object, for the lifetime of the
  * object (one sync run). It is never persisted, logged or exposed.
@@ -86,18 +86,20 @@ final class TokenProvider
             return $this->accessToken;
         }
 
-        $body = http_build_query(
-            [
-                'client_id'             => $this->settings->clientId,
-                'scope'                 => self::SCOPE,
-                'grant_type'            => 'client_credentials',
-                'client_assertion_type' => 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
-                'client_assertion'      => $this->assertion->build($this->settings),
-            ],
-            '',
-            '&',
-            PHP_QUERY_RFC3986
-        );
+        $fields = [
+            'client_id'  => $this->settings->clientId,
+            'scope'      => self::SCOPE,
+            'grant_type' => 'client_credentials',
+        ];
+
+        if ($this->settings->usesSecret()) {
+            $fields['client_secret'] = $this->settings->clientSecret;
+        } else {
+            $fields['client_assertion_type'] = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
+            $fields['client_assertion']      = $this->assertion->build($this->settings);
+        }
+
+        $body = http_build_query($fields, '', '&', PHP_QUERY_RFC3986);
 
         try {
             $response = $this->transport->request(
