@@ -67,7 +67,7 @@ The package installs the library, the component and the task plugin, in that ord
    - **Client secret:** **Certificates & secrets → Client secrets → New client secret**. Pick an expiry, then copy the **Value** column straight away (Entra shows it only once). The *Secret ID* is not the secret. See [Client secret](#client-secret).
 4. **API permissions:** the extension needs only **`Calendars.Read`** (read-only), and it should be granted **only for specific mailboxes** through Exchange Online RBAC (next section), not tenant-wide.
    **Remove any tenant-wide Microsoft Graph `Calendars.*` application permission** (and its admin consent) from this app registration and from **Enterprise applications → (this app) → Permissions**. A tenant-wide `Calendars.Read` consent gives access to *every* mailbox and is added to the RBAC scope, not limited by it.
-5. Open **Enterprise applications → (this app)** and note its **Object ID**. This is the service principal's Object ID, which is different from the app registration's Object ID; RBAC needs this one.
+5. Open **Enterprise applications → (this app)** and note its **Object ID**. This is the service principal's Object ID, which is different from the app registration's Object ID; RBAC needs this one. See [Which Object ID?](#which-object-id) if you cannot find the app there.
 
 ## Certificate
 
@@ -134,6 +134,8 @@ Connect-ExchangeOnline
 New-ServicePrincipal -AppId <AppId> -ObjectId <ObjectId> -DisplayName "Joomla M365 Calendar"
 ```
 
+`-DisplayName` is only a label for the app inside Exchange Online, shown in lists such as `Get-ServicePrincipal`. Any text works and it does not have to match the app's name in Entra; it has no effect on access. If the command fails with `AADServicePrincipalNotFound`, see [Which Object ID?](#which-object-id).
+
 2. Create a management scope with the mailboxes the site may read. Either list them:
 
 ```powershell
@@ -166,6 +168,26 @@ Test-ServicePrincipalAuthorization -Identity <AppId> -Resource ceo@contoso.com
 
 `InScope` must be `True` for the first and `False` for the second. Changes can take a while (up to about two hours) to apply. **Remember to remove any tenant-wide `Calendars.*` consent in Entra** (see the Entra section), otherwise the scope does not restrict anything.
 
+
+### Which Object ID?
+
+An app has two different Object IDs in Entra, and Exchange Online needs the second one:
+
+| Where in the Entra admin center | Use it for `<ObjectId>`? |
+|---|---|
+| App registrations → (this app) → Overview → *Object ID* | No |
+| **Enterprise applications** → (this app) → Overview → *Object ID* | **Yes** |
+
+To find it: open **Enterprise applications**, set the *Application type* filter to **All applications** (the default filter can hide the app), search for the app's name or its Application (client) ID, open it and copy *Object ID* from the Overview page.
+
+`New-ServicePrincipal` answers `AADServicePrincipalNotFound. No ServicePrincipal with Object Id ...` when it cannot find an Enterprise Application with the ID you gave:
+
+- **The Object ID is the App registration's.** This is the usual cause. Copy it from Enterprise applications as described above and run the command again.
+- **The app is not listed under Enterprise applications at all.** It has no service principal yet. Open App registrations → (this app) → Overview and click the link next to *Managed application in local directory* (it reads *Create Service Principal* when there is none), then look it up again.
+- **PowerShell is connected to another tenant.** `Get-ConnectionInformation | Select TenantId` must show the app's Directory (tenant) ID.
+- **The value was pasted with the `<` `>` placeholders' brackets or with spaces.**
+
+Using the App registration's Object ID in a later step instead (for example in `New-ManagementRoleAssignment -App`) leads to "Access denied" for every mailbox.
 
 ### Access denied for a mailbox
 
@@ -367,6 +389,7 @@ Only these event fields are stored: subject, start, end, all-day flag, location 
 | Symptom | Cause / fix |
 |---|---|
 | "Authentication failed" | Wrong tenant/client ID, certificate not uploaded to *this* app registration, certificate expired, or the client secret is wrong (`AADSTS7000215`: usually the Secret ID was pasted instead of the Value) or expired (`AADSTS7000222`). The error message after **Test connection** or **Sync now** shows the HTTP status, Microsoft's `AADSTS` error code and the request-id (for example `AADSTS700016`: the client ID does not exist in that tenant; `AADSTS700027`: the certificate is not the one uploaded to the app registration). |
+| `AADServicePrincipalNotFound` from `New-ServicePrincipal` | The Object ID is not the Enterprise Application's. See [Which Object ID?](#which-object-id). |
 | "Access denied" (HTTP 403) for a mailbox | Mailbox not in the management scope, role assignment missing, or changes not applied yet. Follow [Access denied for a mailbox](#access-denied-for-a-mailbox). |
 | Access to mailboxes outside the scope | A tenant-wide `Calendars.*` consent still exists in Entra. Remove it. |
 | "Mailbox or calendar not found" (404) | Typo in the mailbox, or the calendar ID belongs to another mailbox. Leave the calendar ID empty for the default calendar. |
