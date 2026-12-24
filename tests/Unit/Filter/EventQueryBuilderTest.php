@@ -119,6 +119,44 @@ final class EventQueryBuilderTest extends TestCase
         $this->assertContains('2026-11-24 12:00:00', $values);
     }
 
+    public function testAllDayEventsAreComparedWithTheLocalDate(): void
+    {
+        $filter = FilterResolver::resolve(
+            new PresetFilter(),
+            new VisitorFilter(dateFrom: '2026-12-02'),
+            [1],
+            new \DateTimeImmutable('2026-11-24 12:00:00', new \DateTimeZone('UTC')),
+            new \DateTimeZone('UTC'),
+            new \DateTimeZone('Asia/Riyadh')
+        );
+
+        [$sql, $values] = $this->build($filter);
+
+        $this->assertMatchesRegularExpression(
+            '/\(\(`e`\.`all_day` = 0 AND `e`\.`end_utc` > :\w+\) OR \(`e`\.`all_day` = 1 AND `e`\.`end_utc` > :\w+\)\)/',
+            $sql
+        );
+        $this->assertContains('2026-12-01 21:00:00', $values, 'Timed events: the instant.');
+        $this->assertContains('2026-12-02 00:00:00', $values, 'All-day events: the date.');
+    }
+
+    public function testSameBoundsStayOneCondition(): void
+    {
+        $filter = FilterResolver::resolve(
+            new PresetFilter(),
+            new VisitorFilter(dateFrom: '2026-12-02'),
+            [1],
+            new \DateTimeImmutable('2026-11-24 12:00:00', new \DateTimeZone('UTC')),
+            new \DateTimeZone('UTC'),
+            new \DateTimeZone('UTC')
+        );
+
+        [$sql] = $this->build($filter);
+
+        $this->assertStringNotContainsString('`all_day` = 1', $sql);
+        $this->assertStringContainsString('`e`.`end_utc` >', $sql);
+    }
+
     public function testImpossibleFilterMatchesNothing(): void
     {
         [$sql, $values] = $this->build(new EffectiveFilter([]));

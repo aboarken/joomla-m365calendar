@@ -156,6 +156,69 @@ final class FilterResolverTest extends TestCase
         $this->assertEquals($this->now->modify('+10 days'), $filter->startBefore);
     }
 
+    public function testAllDayEventsUseTheLocalDateNotTheInstant(): void
+    {
+        // Riyadh is UTC+3: "from 2 December" starts at 1 December 21:00 UTC for timed events,
+        // but an all-day event of 1 December (stored as 1 Dec 00:00 - 2 Dec 00:00) must not match.
+        $filter = FilterResolver::resolve(
+            new PresetFilter(),
+            new VisitorFilter(dateFrom: '2026-12-02', dateTo: '2026-12-02'),
+            [1],
+            $this->now,
+            new \DateTimeZone('UTC'),
+            new \DateTimeZone('Asia/Riyadh')
+        );
+
+        $this->assertSame('2026-12-01 21:00:00', $filter->endAfter?->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-02 00:00:00', $filter->allDayBound('endAfter')?->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-02 21:00:00', $filter->startBefore?->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-03 00:00:00', $filter->allDayBound('startBefore')?->format('Y-m-d H:i:s'));
+    }
+
+    public function testUpcomingKeepsTodaysAllDayEventUntilLocalMidnight(): void
+    {
+        // 24 November 20:00 in New York is already 25 November 01:00 UTC.
+        $filter = FilterResolver::resolve(
+            new PresetFilter(timeRange: 'upcoming'),
+            new VisitorFilter(),
+            [1],
+            new \DateTimeImmutable('2026-11-25 01:00:00', new \DateTimeZone('UTC')),
+            new \DateTimeZone('America/New_York'),
+            new \DateTimeZone('America/New_York')
+        );
+
+        $this->assertSame('2026-11-25 01:00:00', $filter->endAfter?->format('Y-m-d H:i:s'));
+        // Today's all-day event ends at "25 November 00:00" and is still upcoming at 20:00 local time.
+        $this->assertSame('2026-11-24 20:00:00', $filter->allDayBound('endAfter')?->format('Y-m-d H:i:s'));
+    }
+
+    public function testToDateCoversTheWholeDayWhenClocksChange(): void
+    {
+        // 25 October 2026 has 25 hours in Berlin.
+        $filter = FilterResolver::resolve(
+            new PresetFilter(dateMode: 'fixed', dateTo: '2026-10-25'),
+            new VisitorFilter(dateTo: '2026-10-25'),
+            [1],
+            $this->now,
+            new \DateTimeZone('Europe/Berlin'),
+            new \DateTimeZone('Europe/Berlin')
+        );
+
+        $this->assertSame('2026-10-25 23:00:00', $filter->startBefore?->format('Y-m-d H:i:s'), 'Midnight of 26 October, Berlin winter time.');
+        $this->assertSame('2026-10-26 00:00:00', $filter->allDayBound('startBefore')?->format('Y-m-d H:i:s'));
+    }
+
+    public function testMonthRangeUsesLocalDatesForAllDayEvents(): void
+    {
+        $tz     = new \DateTimeZone('Asia/Riyadh');
+        $filter = $this->resolve(new PresetFilter(), new VisitorFilter())
+            ->withRange(new \DateTimeImmutable('2026-12-01 00:00:00', $tz), new \DateTimeImmutable('2027-01-01 00:00:00', $tz), $tz);
+
+        $this->assertSame('2026-11-30 21:00:00', $filter->endAfter?->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-01 00:00:00', $filter->allDayBound('endAfter')?->format('Y-m-d H:i:s'));
+        $this->assertSame('2027-01-01 00:00:00', $filter->allDayBound('startBefore')?->format('Y-m-d H:i:s'));
+    }
+
     public function testWithCalendarsOnlyIntersects(): void
     {
         $filter = $this->resolve(new PresetFilter([1, 2]), new VisitorFilter())->withCalendars([2, 3]);

@@ -36,7 +36,7 @@ Events are copied **read-only** from Microsoft Graph into local tables by a sche
 ## Requirements
 
 - Joomla 5.0 or later, or Joomla 6 (no Backward Compatibility plugin needed). CI installs and tests the package on Joomla 5.0.0, 5.4 and 6.2.
-- PHP 8.1 or later with the `openssl` extension (checked by the installer)
+- PHP 8.1 to 8.6 with the `openssl` extension (checked by the installer). The unit tests run on every version from 8.1 to 8.6, and the package is installed and tested inside Joomla on PHP 8.3, 8.5 and 8.6. On PHP 8.6 Joomla's own code still logs deprecation notices (as of Joomla 5.4.12 and 6.2.2); this extension raises none.
 - MySQL 8 / MariaDB 10.4+ (utf8mb4) or PostgreSQL 12+ (both are tested)
 - Outgoing HTTPS from the server to `login.microsoftonline.com` and `graph.microsoft.com` (Joomla's proxy settings in Global Configuration are used)
 - A Microsoft 365 tenant where you can create an app registration and run Exchange Online PowerShell
@@ -209,6 +209,7 @@ Each Calendar menu item can offer a feed at **`/{menu-alias}/feed.ics`** (also o
 
 Personal links:
 
+- If the menu item itself is not visible to guests (for example access level *Registered*), the personal link has the form `…/index.php?option=com_m365calendar&task=feed.serve&format=ics&calendar=<menu item ID>&token=…`. Calendar apps send no login, and Joomla refuses every address below such a page before the extension runs. The site's home page must be visible to guests for these links to work. A **public** link is only offered on pages that guests can see.
 - The token is 32 random bytes, generated when the user clicks **Create my personal link**. It is shown **once** (copy button included) and only its SHA-256 hash is stored in `#__m365calendar_feed_tokens`. Lookups use the hash and `hash_equals()`.
 - **Reset link** (POST with CSRF token) replaces the token; the old link stops working at once. One token per user covers all Calendar pages.
 - The token works **only** for feeds: it never logs anyone in. Feeds answer 404 for unknown tokens, blocked or deleted users, and when subscriptions are off.
@@ -332,12 +333,12 @@ When switching `JOOMLA_ROOT` between Joomla versions, run `vendor/bin/phpstan cl
 - uninstalls the package and checks that no table, record or file is left.
 
 ```bash
-DB_TYPE=mysqli DB_HOST=127.0.0.1 DB_USER=joomla DB_PASS=joomla DB_NAME=joomla_it JOOMLA_VERSION=5.4.11 tests/Integration/run.sh
+DB_TYPE=mysqli DB_HOST=127.0.0.1 DB_USER=joomla DB_PASS=joomla DB_NAME=joomla_it JOOMLA_VERSION=5.4.12 tests/Integration/run.sh
 ```
 
-Use `DB_TYPE=pgsql` for PostgreSQL, and `UPGRADE_FROM_ZIP=/path/to/older/pkg.zip` to test upgrading from an earlier release. The unit tests replace the database with in-memory fakes, so problems that only appear on a real Joomla site and database driver are caught here.
+Use `DB_TYPE=pgsql` for PostgreSQL, and `UPGRADE_FROM_ZIP=/path/to/older/pkg.zip` to test upgrading from an earlier release. `ALLOW_CORE_NOTICES=1` is for PHP versions that Joomla itself is not yet clean on (PHP 8.6 today): notices from Joomla's files are tolerated, notices from this extension still fail the test. `KEEP_SITE=1` keeps the test site for a manual look. The unit tests replace the database with in-memory fakes, so problems that only appear on a real Joomla site and database driver are caught here.
 
-GitHub Actions (`.github/workflows/tests.yml`) runs PHPUnit on PHP 8.1–8.5, PHPStan against Joomla 5 and Joomla 6 releases, the integration test (Joomla 5.0.0, 5.4 and 6.2 on MySQL and PostgreSQL, plus an upgrade from 0.1.1), and the coding standard check on every push to `main` and every pull request, then builds the package and uploads the zip as a workflow artifact.
+GitHub Actions (`.github/workflows/tests.yml`) runs PHPUnit on PHP 8.1–8.6, PHPStan against Joomla 5 and Joomla 6 releases, the integration test (Joomla 5.0.0, 5.4 and 6.2 on MySQL and PostgreSQL with PHP 8.3, 8.5 and 8.6, plus upgrades from 0.1.1 and 0.1.2), and the coding standard check on every push to `main` and every pull request, then builds the package and uploads the zip as a workflow artifact.
 
 Build the installable package:
 

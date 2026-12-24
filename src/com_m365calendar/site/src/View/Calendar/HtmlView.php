@@ -12,11 +12,13 @@ declare(strict_types=1);
 
 namespace Joomla\Component\M365calendar\Site\View\Calendar;
 
+use Joomla\CMS\Access\Access;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\View\GenericDataException;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\CMS\Router\Route;
+use Joomla\CMS\Uri\Uri;
 use Joomla\Component\M365calendar\Administrator\Extension\M365calendarComponent;
 use Joomla\Component\M365calendar\Site\Controller\FeedController;
 use Joomla\Component\M365calendar\Site\Helper\AssetHelper;
@@ -190,9 +192,24 @@ class HtmlView extends BaseHtmlView
             return null;
         }
 
-        $feedBase = Route::_('index.php?option=com_m365calendar&task=feed.serve&format=ics&Itemid=' . $this->itemId, false, Route::TLS_IGNORE, true);
+        $menu         = Factory::getApplication()->getMenu()->getItem($this->itemId);
+        $guestVisible = $menu !== null && \in_array((int) $menu->access, array_map('intval', Access::getAuthorisedViewLevels(0)), true);
+
+        if ($guestVisible) {
+            $feedBase = Route::_('index.php?option=com_m365calendar&task=feed.serve&format=ics&Itemid=' . $this->itemId, false, Route::TLS_IGNORE, true);
+        } else {
+            // Calendar apps send no login. Joomla refuses every URL below a page that
+            // guests may not see before this component runs, so the feed of such a page
+            // gets an address outside it; the feed controller checks the access itself.
+            $feedBase = Uri::root() . 'index.php?option=com_m365calendar&task=feed.serve&format=ics&calendar=' . $this->itemId;
+        }
 
         if ($mode === 'public') {
+            // A public feed only exists for a page that guests can see.
+            if (!$guestVisible) {
+                return null;
+            }
+
             return [
                 'mode'   => 'public',
                 'url'    => $feedBase,

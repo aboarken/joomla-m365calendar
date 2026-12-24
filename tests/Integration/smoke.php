@@ -44,6 +44,7 @@ use Joomla\Component\M365calendar\Administrator\Filter\PresetFilter;
 use Joomla\Component\M365calendar\Administrator\Filter\VisitorFilter;
 use Joomla\Component\M365calendar\Administrator\Service\DatabaseEventStore;
 use Joomla\Component\M365calendar\Administrator\Service\SyncOptions;
+use Joomla\Component\M365calendar\Administrator\Service\NormalizedEvent;
 use Joomla\Component\M365calendar\Administrator\Service\SyncResult;
 use Joomla\Component\M365calendar\Administrator\Service\SyncService;
 use Joomla\Component\M365calendar\Site\Service\EventRepository;
@@ -327,6 +328,31 @@ $check($store->deleteOrphanFeedTokens() === 1 && $tokens->resolveUserId($second)
 $tokens->revoke($userId);
 $check($tokens->hasToken($userId) === false, 'revoke removes the token');
 
+echo "Changing a calendar's source\n";
+
+$moved = $newCalendar(['title' => 'Moved', 'mailbox' => 'old-source@example.org']);
+$moved->store();
+$movedId = (int) $moved->id;
+$store->replaceEvents(
+    $movedId,
+    [new NormalizedEvent('m1', hash('sha256', 'm1'), 'Old source event', '', new \DateTimeImmutable('2030-01-01 09:00:00', $utc), new \DateTimeImmutable('2030-01-01 10:00:00', $utc), false, '', ['Old'], '', null)],
+    new \DateTimeImmutable('now', $utc)
+);
+$store->recordStatus($movedId, 'ok', '', 1, new \DateTimeImmutable('now', $utc));
+$movedEvents = static fn (): int => $count($db->quoteName('calendar_id') . ' = ' . $movedId);
+$table       = $factory->createTable('Calendar', 'Administrator');
+$table->load($movedId);
+$table->title = 'Moved calendar';
+$check($movedEvents() === 1 && $table->check() && $table->store() && $movedEvents() === 1, 'renaming a calendar keeps its events');
+$table->mailbox = 'OLD-Source@example.org';
+$check($table->check() && $table->store() && $movedEvents() === 1, 'the same mailbox in another case keeps its events');
+$table->mailbox = 'new-source@example.org';
+$check($table->check() && $table->store() && $movedEvents() === 0, 'another mailbox removes the events of the old one at once');
+$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365calendar_sync') . ' WHERE ' . $db->quoteName('calendar_id') . ' = ' . $movedId) === 0, 'and resets its sync status');
+$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365calendar_event_categories') . ' WHERE ' . $db->quoteName('category') . ' = ' . $db->quote('Old')) === 0, 'and removes their categories');
+$check($count($db->quoteName('calendar_id') . ' = ' . $ids['hr']) > 0, 'other calendars keep their events');
+$table->delete($movedId);
+
 echo "Cascade delete\n";
 
 $table = $factory->createTable('Calendar', 'Administrator');
@@ -338,23 +364,31 @@ echo "Menu item for the HTTP checks\n";
 
 $componentId = (int) $scalar('SELECT ' . $db->quoteName('extension_id') . ' FROM ' . $db->quoteName('#__extensions') . ' WHERE ' . $db->quoteName('element') . ' = ' . $db->quote('com_m365calendar'));
 
-foreach (['smoke-events' => 'public', 'smoke-personal' => 'personal'] as $alias => $feedMode) {
+// smoke-staff is a "Registered" page: its personal feed must still work for calendar apps, which send no login.
+foreach (['smoke-events' => ['public', 1], 'smoke-personal' => ['personal', 1], 'smoke-staff' => ['personal', 2]] as $alias => [$feedMode, $menuAccess]) {
     $menu = new \Joomla\CMS\Table\Menu($db);
     $menu->setLocation(1, 'last-child');
     $menu->bind([
         'menutype'     => 'mainmenu',
-        'title'        => 'Smoke ' . $feedMode,
+        'title'        => 'Smoke ' . $alias,
         'alias'        => $alias,
         'link'         => 'index.php?option=com_m365calendar&view=calendar',
         'type'         => 'component',
         'published'    => 1,
         'component_id' => $componentId,
-        'access'       => 1,
+        'access'       => $menuAccess,
         'language'     => '*',
         'client_id'    => 0,
         'params'       => json_encode(['feed_mode' => $feedMode, 'show_filter_bar' => 1, 'events_per_page' => 20]),
     ]);
     $check($menu->check() && $menu->store() && $menu->rebuildPath($menu->id), "menu item /$alias created");
+
+    if ($alias === 'smoke-staff') {
+        file_put_contents(dirname(JPATH_BASE) . '/staff-menu-id.txt', (string) $menu->id);
+    }
 }
+
+// A personal link for the HTTP checks (the administrator is in the Registered level).
+file_put_contents(dirname(JPATH_BASE) . '/personal-token.txt', $tokens->issue($userId));
 
 echo "\nOK: $checks checks passed.\n";
