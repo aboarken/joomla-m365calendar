@@ -37,6 +37,22 @@ final class ConnectionSettings
     public const GUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
 
     /**
+     * Authenticate with a certificate (signed client assertion).
+     *
+     * @var    string
+     * @since  0.2.0
+     */
+    public const AUTH_CERTIFICATE = 'certificate';
+
+    /**
+     * Authenticate with a client secret.
+     *
+     * @var    string
+     * @since  0.2.0
+     */
+    public const AUTH_SECRET = 'secret';
+
+    /**
      * Regular expression for a tenant domain such as contoso.onmicrosoft.com.
      *
      * @var    string
@@ -51,6 +67,8 @@ final class ConnectionSettings
      * @param   string  $clientId         Application (client) ID.
      * @param   string  $certificatePath  Absolute path of the public certificate (PEM or DER).
      * @param   string  $privateKeyPath   Absolute path of the PEM private key.
+     * @param   string  $authMethod       AUTH_CERTIFICATE (default) or AUTH_SECRET.
+     * @param   string  $clientSecret     Client secret value (AUTH_SECRET only). Kept in memory only.
      *
      * @since   0.1.0
      */
@@ -58,12 +76,46 @@ final class ConnectionSettings
         public readonly string $tenantId,
         public readonly string $clientId,
         public readonly string $certificatePath,
-        public readonly string $privateKeyPath
+        public readonly string $privateKeyPath,
+        public readonly string $authMethod = self::AUTH_CERTIFICATE,
+        #[\SensitiveParameter]
+        public readonly string $clientSecret = ''
     ) {
     }
 
     /**
-     * Whether all values are filled in.
+     * Never show the client secret in dumps or debug output.
+     *
+     * @return  array<string, string>
+     *
+     * @since   0.2.0
+     */
+    public function __debugInfo(): array
+    {
+        return [
+            'tenantId'        => $this->tenantId,
+            'clientId'        => $this->clientId,
+            'certificatePath' => $this->certificatePath,
+            'privateKeyPath'  => $this->privateKeyPath,
+            'authMethod'      => $this->authMethod,
+            'clientSecret'    => $this->clientSecret === '' ? '' : '***',
+        ];
+    }
+
+    /**
+     * Whether the app authenticates with a client secret instead of a certificate.
+     *
+     * @return  boolean
+     *
+     * @since   0.2.0
+     */
+    public function usesSecret(): bool
+    {
+        return $this->authMethod === self::AUTH_SECRET;
+    }
+
+    /**
+     * Whether all settings are present.
      *
      * @return  boolean
      *
@@ -71,10 +123,13 @@ final class ConnectionSettings
      */
     public function isComplete(): bool
     {
-        return $this->tenantId !== ''
-            && $this->clientId !== ''
-            && $this->certificatePath !== ''
-            && $this->privateKeyPath !== '';
+        if ($this->tenantId === '' || $this->clientId === '') {
+            return false;
+        }
+
+        return $this->usesSecret()
+            ? $this->clientSecret !== ''
+            : $this->certificatePath !== '' && $this->privateKeyPath !== '';
     }
 
     /**
@@ -102,8 +157,35 @@ final class ConnectionSettings
             throw new ConfigurationException('Client ID is invalid.', 'client');
         }
 
+        if ($this->usesSecret()) {
+            if (!self::isValidSecret($this->clientSecret)) {
+                throw new ConfigurationException('Client secret is invalid.', 'secret');
+            }
+
+            return;
+        }
+
+        if ($this->authMethod !== self::AUTH_CERTIFICATE) {
+            throw new ConfigurationException('Unknown authentication method.', 'incomplete');
+        }
+
         self::assertSafeFile($this->certificatePath, $webRoot);
         self::assertSafeFile($this->privateKeyPath, $webRoot);
+    }
+
+    /**
+     * Whether a value can be a client secret: printable ASCII without spaces,
+     * 8 to 512 characters, and not a GUID (the "Secret ID" is often pasted by mistake).
+     *
+     * @param   string  $secret  Value.
+     *
+     * @return  boolean
+     *
+     * @since   0.2.0
+     */
+    public static function isValidSecret(#[\SensitiveParameter] string $secret): bool
+    {
+        return (bool) preg_match('/^[\x21-\x7E]{8,512}$/', $secret) && !preg_match(self::GUID_PATTERN, $secret);
     }
 
     /**

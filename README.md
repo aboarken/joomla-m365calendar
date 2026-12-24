@@ -6,7 +6,7 @@ Events are copied **read-only** from Microsoft Graph into local tables by a sche
 
 | Extension | Type | What it does |
 |---|---|---|
-| `lib_m365graph` | Library (`M365Graph\`) | Entra certificate client assertion, token request, Graph HTTP client (paging, `Retry-After`, error mapping). No settings of its own. |
+| `lib_m365graph` | Library (`M365Graph\`) | Entra authentication (certificate client assertion or client secret), token request, Graph HTTP client (paging, `Retry-After`, error mapping). No settings of its own. |
 | `com_m365calendar` | Component (`Joomla\Component\M365calendar`) | Connection options, calendars, events, feed links, the `SyncService`, the "Calendar" menu item, router, feeds. |
 | `plg_task_m365calendarsync` | Task plugin | The "Sync Microsoft 365 calendars" task routine (`m365calendar.sync`). It only calls the component's `SyncService`. |
 
@@ -18,18 +18,19 @@ Events are copied **read-only** from Microsoft Graph into local tables by a sche
 2. [Installing](#installing)
 3. [Microsoft Entra setup (separate app registration)](#microsoft-entra-setup-separate-app-registration)
 4. [Certificate](#certificate)
-5. [Limit access to specific mailboxes (Exchange Online RBAC for Applications)](#limit-access-to-specific-mailboxes-exchange-online-rbac-for-applications)
-6. [Configure the component](#configure-the-component)
-7. [Scheduled sync](#scheduled-sync)
-8. [Calendar menu items](#calendar-menu-items)
-9. [Calendar subscription feeds](#calendar-subscription-feeds)
-10. [Bootstrap and jQuery](#bootstrap-and-jquery)
-11. [Template overrides](#template-overrides)
-12. [Security notes](#security-notes)
-13. [Privacy](#privacy)
-14. [Troubleshooting](#troubleshooting)
-15. [Development](#development)
-16. [Implementation notes](#implementation-notes)
+5. [Client secret](#client-secret)
+6. [Limit access to specific mailboxes (Exchange Online RBAC for Applications)](#limit-access-to-specific-mailboxes-exchange-online-rbac-for-applications)
+7. [Configure the component](#configure-the-component)
+8. [Scheduled sync](#scheduled-sync)
+9. [Calendar menu items](#calendar-menu-items)
+10. [Calendar subscription feeds](#calendar-subscription-feeds)
+11. [Bootstrap and jQuery](#bootstrap-and-jquery)
+12. [Template overrides](#template-overrides)
+13. [Security notes](#security-notes)
+14. [Privacy](#privacy)
+15. [Troubleshooting](#troubleshooting)
+16. [Development](#development)
+17. [Implementation notes](#implementation-notes)
 
 ---
 
@@ -54,14 +55,16 @@ The package installs the library, the component and the task plugin, in that ord
 
 ## Microsoft Entra setup (separate app registration)
 
-> **This extension needs its OWN Entra app registration and its own certificate.** Do not reuse an app registration or certificate of any other extension, script or service. That way you can see, scope, rotate and revoke this extension's access on its own.
+> **This extension needs its OWN Entra app registration and its own certificate (or client secret).** Do not reuse an app registration, certificate or secret of any other extension, script or service. That way you can see, scope, rotate and revoke this extension's access on its own.
 
 1. Entra admin center → **Identity → Applications → App registrations → New registration**.
    - Name: e.g. `Joomla – Microsoft 365 Calendar (www.example.org)`
    - Supported account types: *Accounts in this organizational directory only*
    - Redirect URI: none (app-only, client credentials flow)
 2. Note the **Application (client) ID** and **Directory (tenant) ID** (Overview page).
-3. **Certificates & secrets → Certificates → Upload certificate**: upload the `.cer` file from [Certificate](#certificate). Do **not** create a client secret; the extension does not support secrets.
+3. Choose how the app proves its identity (**Options → Connection → Authentication**):
+   - **Certificate (recommended):** **Certificates & secrets → Certificates → Upload certificate**: upload the `.cer` file from [Certificate](#certificate). Do not create a client secret then.
+   - **Client secret:** **Certificates & secrets → Client secrets → New client secret**. Pick an expiry, then copy the **Value** column straight away (Entra shows it only once). The *Secret ID* is not the secret. See [Client secret](#client-secret).
 4. **API permissions:** the extension needs only **`Calendars.Read`** (read-only), and it should be granted **only for specific mailboxes** through Exchange Online RBAC (next section), not tenant-wide.
    **Remove any tenant-wide Microsoft Graph `Calendars.*` application permission** (and its admin consent) from this app registration and from **Enterprise applications → (this app) → Permissions**. A tenant-wide `Calendars.Read` consent gives access to *every* mailbox and is added to the RBAC scope, not limited by it.
 5. Open **Enterprise applications → (this app)** and note its **Object ID**. This is the service principal's Object ID, which is different from the app registration's Object ID; RBAC needs this one.
@@ -93,6 +96,26 @@ sudo install -m 640 -o root -g www-data m365calendar.key m365calendar.pem /etc/j
 ```
 
 Only the **file paths** are stored in Joomla. The extension refuses files that do not exist, cannot be read, or are **inside `JPATH_ROOT`**. Renew the certificate before it expires: upload the new `.cer`, change the paths, then delete the old certificate in Entra.
+
+## Client secret
+
+A client secret is the simpler alternative to the certificate: nothing to generate and no files on the server. It is also the weaker one, so use it only where a certificate is not practical (for example hosting without a folder outside the web root):
+
+| | Certificate | Client secret |
+|---|---|---|
+| What leaves the server | A short-lived signed assertion; the private key never does. | The secret itself, with every token request (over TLS, to Microsoft only). |
+| Where it is kept | Key file outside the web root; Joomla stores only the path. | In Joomla's database, encrypted. |
+| Expiry | You choose (the script: 1 year). | Set in Entra, 24 months at most. |
+
+How the extension handles the secret:
+
+- It is **encrypted before it is stored** (AES-256-GCM, key derived from the `$secret` in `configuration.php`). A copy of the database alone, such as a backup or an SQL dump, does not reveal it. Someone with the database **and** `configuration.php` can decrypt it; keep both protected.
+- It is **write-only**: after saving, the Options page never shows it again, not even to a Super User and not in encrypted form. Leave the field empty to keep the stored secret, type a new value to replace it.
+- It is decrypted in memory only for a token request and is never logged; errors report only the HTTP status, Microsoft's `AADSTS` code and the request-id.
+- Switching **Authentication** back to *Certificate* deletes the stored secret.
+- If the site's `$secret` changes (for example the site was rebuilt with a new `configuration.php`), the stored secret can no longer be read. The extension then reports the connection as not configured; enter the secret again.
+
+When the secret expires, syncing stops with "Authentication failed" (`AADSTS7000222`). Create a new secret in Entra before that date, paste its Value into Options, then delete the old one in Entra.
 
 ## Limit access to specific mailboxes (Exchange Online RBAC for Applications)
 
@@ -149,7 +172,7 @@ Test-ServicePrincipalAuthorization -Identity <AppId> -Resource ceo@contoso.com
 
 | Tab | Settings |
 |---|---|
-| **Connection** (only `core.admin`) | Tenant ID (GUID or domain), Client ID (GUID), certificate path, private key path. Validated on save: GUID/domain format, files exist, are readable, are outside the web root, contain a certificate / an RSA key ≥ 2048 bits, and the key matches the certificate. Users without `core.admin` see a notice instead of the fields and cannot change the values. |
+| **Connection** (only `core.admin`) | Tenant ID (GUID or domain), Client ID (GUID), **Authentication** (*Certificate* or *Client secret*), then either certificate path and private key path, or the client secret. Validated on save: GUID/domain format; for a certificate: files exist, are readable, are outside the web root, contain a certificate / an RSA key ≥ 2048 bits, and the key matches the certificate; for a secret: it is the secret's Value, not its ID. Users without `core.admin` see a notice instead of the fields; whatever they submit, the stored connection stays as it is. |
 | **Sync** | Days back (default 30), days ahead (default 365), time zone sent to Graph (`Prefer: outlook.timezone`), lock expiry. |
 | **Display** | Events per page, date format, first day of the week, show location / categories / calendar name. |
 | **Frontend Assets** | Bootstrap and jQuery, see [below](#bootstrap-and-jquery). |
@@ -260,8 +283,9 @@ Copy files to your template and edit them there:
 
 ## Security notes
 
-- App-only access with a **certificate**; client secrets are not supported. Only `Calendars.Read`, limited to listed mailboxes with RBAC for Applications. Use a dedicated app registration and certificate.
-- The private key must be outside the web root (enforced) and readable only by the web server user. Only paths are stored.
+- App-only access with a **certificate** (recommended) or a **client secret**. Only `Calendars.Read`, limited to listed mailboxes with RBAC for Applications. Use a dedicated app registration with its own certificate or secret.
+- Certificate: the private key must be outside the web root (enforced) and readable only by the web server user. Only paths are stored.
+- Client secret: stored encrypted, write-only in the Options, never logged; see [Client secret](#client-secret).
 - Access tokens live only in memory during a sync; they are never stored, logged or sent to the browser. Graph `@odata.nextLink` URLs are only followed on `graph.microsoft.com`.
 - All event text is treated as untrusted: control characters are stripped on import, all output is escaped, `webLink` must be `https://`, JSON-LD is encoded with `JSON_HEX_*` flags, feeds use RFC 5545 escaping.
 - Every state-changing request checks the CSRF token and ACL; all input goes through typed input filters; all SQL uses the query builder with bound parameters.
@@ -277,10 +301,11 @@ Only these event fields are stored: subject, start, end, all-day flag, location 
 
 | Symptom | Cause / fix |
 |---|---|
-| "Authentication failed" | Wrong tenant/client ID, certificate not uploaded to *this* app registration, or certificate expired. The error message after **Test connection** or **Sync now** shows the HTTP status, Microsoft's `AADSTS` error code and the request-id (for example `AADSTS700016`: the client ID does not exist in that tenant; `AADSTS700027`: the certificate is not the one uploaded to the app registration). |
+| "Authentication failed" | Wrong tenant/client ID, certificate not uploaded to *this* app registration, certificate expired, or the client secret is wrong (`AADSTS7000215`: usually the Secret ID was pasted instead of the Value) or expired (`AADSTS7000222`). The error message after **Test connection** or **Sync now** shows the HTTP status, Microsoft's `AADSTS` error code and the request-id (for example `AADSTS700016`: the client ID does not exist in that tenant; `AADSTS700027`: the certificate is not the one uploaded to the app registration). |
 | "Access denied" (HTTP 403) for a mailbox | Mailbox not in the management scope, role assignment missing, or changes not applied yet. Run `Test-ServicePrincipalAuthorization`. |
 | Access to mailboxes outside the scope | A tenant-wide `Calendars.*` consent still exists in Entra. Remove it. |
 | "Mailbox or calendar not found" (404) | Typo in the mailbox, or the calendar ID belongs to another mailbox. Leave the calendar ID empty for the default calendar. |
+| "Not configured" although a client secret was saved | The site's `$secret` in `configuration.php` changed, so the stored secret cannot be decrypted. Enter the client secret again. |
 | "File is inside the Joomla folder" | Move the key and certificate outside `JPATH_ROOT`. |
 | "Private key cannot be parsed" | The key must be an unencrypted PEM RSA key (`-----BEGIN PRIVATE KEY-----`). Convert with `openssl pkey -in old.key -out new.key`. |
 | "Another sync is running" | Wait; a crashed sync's lock expires after the configured lock time. |
@@ -346,7 +371,7 @@ Build the installable package:
 php build/build.php
 ```
 
-The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365calendar-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365calendar.xml`). `php build/build.php --version=0.1.3` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
+The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365calendar-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365calendar.xml`). `php build/build.php --version=0.2.0` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
 
 Versioning follows SemVer; every release adds an entry to `CHANGELOG.md` and, when the schema changes, `sql/updates/mysql/<version>.sql` and `sql/updates/postgresql/<version>.sql`.
 

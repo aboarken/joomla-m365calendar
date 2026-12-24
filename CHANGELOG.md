@@ -4,6 +4,31 @@ All notable changes to this project are documented here. The project uses
 [Semantic Versioning](https://semver.org/). Every version that changes the
 database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
+## [0.2.0] - 2026-12-24
+
+Client secret authentication as an alternative to the certificate.
+
+### Added
+- **Options → Connection → Authentication**: choose *Certificate* (still the
+  default and the recommended method) or *Client secret*. Existing sites keep
+  using their certificate; nothing changes until the setting is changed.
+- The client secret is encrypted before it is stored (AES-256-GCM, key derived
+  from the site's `$secret`), is never shown again after saving, is never
+  logged, and is deleted when the method is switched back to a certificate.
+  A pasted Secret ID (a GUID) is refused, with a message that says to copy the
+  Value instead.
+- README: "Client secret" section with the trade-offs against a certificate.
+
+### Security
+- A user with "Configure Options Only" but without Super User rights who saved
+  the Options **wiped the connection settings** (tenant, client ID and paths),
+  which stopped the sync until a Super User entered them again. Joomla leaves
+  fields that are missing from the request out of the saved options and does
+  not filter empty ones. The connection fields now always put the stored
+  value back for such a user, and a request that leaves them out is refused.
+  Default Joomla permissions give "Configure Options Only" to Super Users
+  only, so this needed a site that had granted it to another group.
+
 ## [0.1.3] - 2026-12-24
 
 Second audit, with an independent code review, plus PHP 8.5 and 8.6.
@@ -120,6 +145,7 @@ First public release. Not yet tested on a live Joomla site.
 - Release workflow: pushing a tag `v<version>` builds the package and publishes it as a GitHub release.
 - Joomla 6 support for the task plugin's constructor (Joomla 5 still gets the dispatcher it requires).
 
+[0.2.0]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.0
 [0.1.3]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.1.3
 [0.1.2]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.1.2
 [0.1.1]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.1.1

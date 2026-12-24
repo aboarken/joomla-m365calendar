@@ -65,6 +65,72 @@ final class ClientTest extends TestCase
         $this->assertArrayNotHasKey('client_secret', $body);
     }
 
+    public function testTokenRequestWithClientSecret(): void
+    {
+        $secret   = 'abc8Q~dEf+Gh/Ij=Kl&Mn Op'; // characters that must be URL-encoded
+        $settings = new ConnectionSettings('11111111-2222-3333-4444-555555555555', 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', '', '', ConnectionSettings::AUTH_SECRET, $secret);
+
+        $transport = new FakeTransport();
+        $transport->queue(FakeTransport::json(200, ['access_token' => 'secret-token', 'expires_in' => 3599]));
+
+        // No certificate or key file is read for this method.
+        $tokens = new TokenProvider($settings, new ClientAssertionBuilder(new CertificateLoader(JPATH_ROOT)), $transport);
+
+        $this->assertSame('secret-token', $tokens->getAccessToken());
+
+        $request = $transport->requests[0];
+        parse_str((string) $request['body'], $body);
+
+        $this->assertSame('https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/oauth2/v2.0/token', $request['url']);
+        $this->assertSame('client_credentials', $body['grant_type']);
+        $this->assertSame('https://graph.microsoft.com/.default', $body['scope']);
+        $this->assertSame($secret, $body['client_secret'], 'Sent exactly, URL-encoded.');
+        $this->assertArrayNotHasKey('client_assertion', $body);
+        $this->assertArrayNotHasKey('client_assertion_type', $body);
+        $this->assertStringNotContainsString($secret, $request['url']);
+        $this->assertStringNotContainsString($secret, json_encode($request['headers']) ?: '');
+    }
+
+    public function testClientSecretErrorDoesNotLeakTheSecret(): void
+    {
+        $secret    = 'abc8Q~wrongwrongwrongwrongwrong';
+        $settings  = new ConnectionSettings('11111111-2222-3333-4444-555555555555', 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', '', '', ConnectionSettings::AUTH_SECRET, $secret);
+        $transport = new FakeTransport();
+        $transport->queue(FakeTransport::json(401, ['error' => 'invalid_client', 'error_codes' => [7000215], 'error_description' => 'Invalid client secret provided: ' . $secret]));
+
+        try {
+            (new TokenProvider($settings, new ClientAssertionBuilder(new CertificateLoader(JPATH_ROOT)), $transport))->getAccessToken();
+            $this->fail('Expected an AuthenticationException.');
+        } catch (\M365Graph\Exception\AuthenticationException $e) {
+            $this->assertSame('invalid_client AADSTS7000215', $e->getErrorCode());
+            $this->assertStringNotContainsString($secret, $e->getMessage() . $e->getErrorCode() . $e->getTraceAsString());
+        }
+    }
+
+    public function testSettingsForClientSecret(): void
+    {
+        $base = ['11111111-2222-3333-4444-555555555555', 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', '', ''];
+
+        $this->assertFalse((new ConnectionSettings(...$base))->isComplete(), 'Certificate method without paths.');
+        $this->assertFalse((new ConnectionSettings(...[...$base, ConnectionSettings::AUTH_SECRET, '']))->isComplete());
+
+        $ok = new ConnectionSettings(...[...$base, ConnectionSettings::AUTH_SECRET, 'abc8Q~dEfGhIjKlMnOpQrStUvWxYz']);
+        $this->assertTrue($ok->isComplete());
+        $ok->validate(JPATH_ROOT);
+
+        // Dumps never show the secret.
+        $this->assertStringNotContainsString('abc8Q~', print_r($ok, true));
+        $this->assertStringNotContainsString('abc8Q~', var_export($ok->__debugInfo(), true));
+
+        $this->assertFalse(ConnectionSettings::isValidSecret('short'));
+        $this->assertFalse(ConnectionSettings::isValidSecret('has a space in it'));
+        $this->assertFalse(ConnectionSettings::isValidSecret("line\nbreak-secret"));
+        $this->assertFalse(ConnectionSettings::isValidSecret('3f2504e0-4f89-41d3-9a0c-0305e82c3301'), 'A GUID is the Secret ID, not the value.');
+
+        $this->expectException(\M365Graph\Exception\ConfigurationException::class);
+        (new ConnectionSettings(...[...$base, ConnectionSettings::AUTH_SECRET, '3f2504e0-4f89-41d3-9a0c-0305e82c3301']))->validate(JPATH_ROOT);
+    }
+
     public function testTokenIsReusedInMemory(): void
     {
         $client = $this->client();

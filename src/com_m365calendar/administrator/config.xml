@@ -40,6 +40,27 @@
             autocomplete="off"
         />
         <field
+            name="auth_method"
+            type="M365authmethod"
+            label="COM_M365CALENDAR_CONFIG_AUTH_METHOD_LABEL"
+            description="COM_M365CALENDAR_CONFIG_AUTH_METHOD_DESC"
+            default="certificate"
+            filter="M365connection"
+            validate="options"
+        >
+            <option value="certificate">COM_M365CALENDAR_CONFIG_AUTH_METHOD_CERTIFICATE</option>
+            <option value="secret">COM_M365CALENDAR_CONFIG_AUTH_METHOD_SECRET</option>
+        </field>
+        <field
+            name="client_secret"
+            type="M365secret"
+            label="COM_M365CALENDAR_CONFIG_CLIENT_SECRET_LABEL"
+            description="COM_M365CALENDAR_CONFIG_CLIENT_SECRET_DESC"
+            filter="M365secret"
+            validate="M365secret"
+            showon="auth_method:secret"
+        />
+        <field
             name="certificate_path"
             type="M365connection"
             label="COM_M365CALENDAR_CONFIG_CERTIFICATE_PATH_LABEL"
@@ -50,6 +71,7 @@
             filetype="certificate"
             maxlength="1024"
             autocomplete="off"
+            showon="auth_method:certificate"
         />
         <field
             name="private_key_path"
@@ -62,6 +84,7 @@
             filetype="privatekey"
             maxlength="1024"
             autocomplete="off"
+            showon="auth_method:certificate"
         />
     </fieldset>
 
