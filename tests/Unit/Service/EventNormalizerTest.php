@@ -126,4 +126,27 @@ final class EventNormalizerTest extends TestCase
         $this->assertSame('', $event->webLink);
         $this->assertSame(255, mb_strlen($event->location));
     }
+
+    /**
+     * MySQL's default collation also ignores accents: "Cafe" and "Café" on one
+     * event would break the (event, category) key and fail the calendar's sync.
+     */
+    public function testCategoriesDifferingOnlyByAccentAreOne(): void
+    {
+        if (!class_exists(\Normalizer::class)) {
+            $this->markTestSkipped('intl is not installed.');
+        }
+
+        $event = (new EventNormalizer())->normalize([
+            'id'          => 'x',
+            'subject'     => 'S',
+            'start'       => ['dateTime' => '2026-12-01T10:00:00.0000000', 'timeZone' => 'UTC'],
+            'end'         => ['dateTime' => '2026-12-01T11:00:00.0000000', 'timeZone' => 'UTC'],
+            'categories'  => ['Cafe', 'Café', 'CAFÉ', 'Straße', 'STRASSE', 'Sport'],
+            'sensitivity' => 'normal',
+        ]);
+
+        $this->assertNotNull($event);
+        $this->assertSame(['Cafe', 'Straße', 'Sport'], $event->categories);
+    }
 }

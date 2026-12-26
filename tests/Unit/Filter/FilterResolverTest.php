@@ -258,4 +258,44 @@ final class FilterResolverTest extends TestCase
         $this->assertSame('all', $visitor->eventType);
         $this->assertSame('', $visitor->dateFrom);
     }
+
+    /**
+     * Cairo's clocks go forward at midnight (24 April 2026 has no 00:00). A "to" date of
+     * 23 April must still end the all-day range at 24 April 00:00, not 01:00, or the
+     * all-day event of 24 April slips in.
+     */
+    public function testToDateInZoneChangingClocksAtMidnight(): void
+    {
+        $cairo  = new \DateTimeZone('Africa/Cairo');
+        $filter = FilterResolver::resolve(
+            new PresetFilter([1]),
+            new VisitorFilter(dateFrom: '2026-04-20', dateTo: '2026-04-23'),
+            [1],
+            $this->now,
+            $cairo,
+            $cairo
+        );
+
+        $this->assertSame('2026-04-24 00:00:00', $filter->startBeforeAllDay?->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-04-20 00:00:00', $filter->endAfterAllDay?->format('Y-m-d H:i:s'));
+    }
+
+    public function testArrayRequestValuesCountAsEmpty(): void
+    {
+        $visitor = VisitorFilter::fromArray([
+            'search'   => ['x'],
+            'category' => ['a', 'b'],
+            'location' => ['nested' => ['y']],
+            'from'     => ['2026-01-01'],
+            'to'       => [],
+            'calendar' => ['3'],
+        ]);
+
+        $this->assertSame('', $visitor->search);
+        $this->assertSame('', $visitor->category);
+        $this->assertSame('', $visitor->location);
+        $this->assertSame('', $visitor->dateFrom);
+        $this->assertSame('', $visitor->dateTo);
+        $this->assertSame(0, $visitor->calendarId);
+    }
 }

@@ -16,6 +16,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\CMS\MVC\Model\ListModel;
 use Joomla\Component\M365calendar\Administrator\Filter\EventQueryBuilder;
+use Joomla\Component\M365calendar\Administrator\Filter\FilterResolver;
 use Joomla\Database\ParameterType;
 use Joomla\Database\QueryInterface;
 
@@ -48,7 +49,7 @@ class EventsModel extends ListModel
                 'start_utc', 'e.start_utc',
                 'end_utc', 'e.end_utc',
                 'calendar_title', 'c.title',
-                'calendar_id', 'all_day', 'time', 'category',
+                'calendar_id', 'all_day',
             ];
         }
 
@@ -121,10 +122,20 @@ class EventsModel extends ListModel
         $now  = Factory::getDate()->toSql();
         $time = (string) $this->getState('filter.time');
 
-        if ($time === 'upcoming') {
-            $query->where($db->quoteName('e.end_utc') . ' > :now')->bind(':now', $now);
-        } elseif ($time === 'past') {
-            $query->where($db->quoteName('e.end_utc') . ' <= :now')->bind(':now', $now);
+        if ($time === 'upcoming' || $time === 'past') {
+            // All-day events are stored as dates (UTC midnights), so they are compared
+            // with the administrator's wall-clock time, not with the UTC instant.
+            $floating = FilterResolver::floating(new \DateTimeImmutable('now', new \DateTimeZone('UTC')), $this->getCurrentUser()->getTimezone())
+                ->format('Y-m-d H:i:s');
+            $operator = $time === 'upcoming' ? '>' : '<=';
+            $end      = $db->quoteName('e.end_utc');
+
+            $query->where(
+                '((' . $db->quoteName('e.all_day') . ' = 0 AND ' . $end . ' ' . $operator . ' :now)'
+                . ' OR (' . $db->quoteName('e.all_day') . ' = 1 AND ' . $end . ' ' . $operator . ' :nowday))'
+            )
+                ->bind(':now', $now)
+                ->bind(':nowday', $floating);
         }
 
         $category = trim((string) $this->getState('filter.category'));
@@ -151,7 +162,8 @@ class EventsModel extends ListModel
         $orderCol  = (string) $this->state->get('list.ordering', 'e.start_utc');
         $orderDirn = strtoupper((string) $this->state->get('list.direction', 'ASC')) === 'DESC' ? 'DESC' : 'ASC';
 
-        $query->order($db->escape($orderCol) . ' ' . $orderDirn);
+        // The id makes the order (and so the paging) stable for events with equal values.
+        $query->order($db->escape($orderCol) . ' ' . $orderDirn . ', ' . $db->quoteName('e.id') . ' ASC');
 
         return $query;
     }

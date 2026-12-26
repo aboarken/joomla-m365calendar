@@ -203,9 +203,12 @@ final class FilterResolver
     private static function dayBound(string $date, \DateTimeZone $tz, int $days): array
     {
         $utc   = new \DateTimeZone('UTC');
-        $local = (new \DateTimeImmutable($date . ' 00:00:00', $tz))->modify('+' . $days . ' days');
+        // The wall-clock midnight of the target date, computed without a time zone, so a
+        // zone whose clocks change at midnight (Cairo, Santiago) cannot shift it to 01:00.
+        $floating = (new \DateTimeImmutable($date . ' 00:00:00', $utc))->modify('+' . $days . ' days');
+        $local    = new \DateTimeImmutable($floating->format('Y-m-d') . ' 00:00:00', $tz);
 
-        return [$local->setTimezone($utc), new \DateTimeImmutable($local->format('Y-m-d H:i:s'), $utc)];
+        return [$local->setTimezone($utc), $floating];
     }
 
     /**

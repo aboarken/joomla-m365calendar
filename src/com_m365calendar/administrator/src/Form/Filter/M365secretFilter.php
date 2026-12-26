@@ -75,7 +75,9 @@ class M365secretFilter implements FormFilterInterface
 
         $value = \is_scalar($value) ? trim((string) $value) : '';
 
-        if ($value === '') {
+        // Empty, or the stored value sent back unchanged (the Web Services API merges
+        // the stored options into its request): keep the stored secret.
+        if ($value === '' || ($stored !== '' && hash_equals($stored, $value))) {
             return $stored;
         }
 

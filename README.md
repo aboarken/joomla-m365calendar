@@ -295,6 +295,19 @@ How a sync works:
 - HTTP 429/503/504: `Retry-After` is honoured (max. 60 s per wait, 3 retries). On failure, the existing data of that calendar is kept, the status is written to `#__m365calendar_sync`, and the error (status code and request-id only) is logged to `administrator/logs/com_m365calendar.php` (categories `com_m365calendar.sync` and `com_m365calendar.feed`).
 - The access token only lives in memory during the run. It is never stored, logged or sent to the browser.
 
+### When access is withdrawn or a sync keeps failing
+
+A failed sync keeps the events already stored. That is what you want for a short outage, but it also means that a calendar **stays online with its last known events** when:
+
+- the mailbox was removed from the Exchange management scope, or deleted;
+- the client secret or certificate expired;
+- the calendar was unpublished for a while and is published again (it shows the old events until the next successful sync).
+
+Events that were marked Private or cancelled in Outlook in the meantime also stay visible until a sync succeeds. Two ways to deal with it:
+
+- **Options → Sync → "Hide calendars not synced for (hours)"**: a calendar whose last successful sync is older than this is hidden from pages and feeds, and reappears after the next successful sync. Use a few times your sync interval, for example 48. The default is 0 (never hide), which is the behaviour of earlier versions.
+- To take a calendar offline at once, **unpublish** it (Components → Microsoft 365 Calendar → Calendars).
+
 ## Calendar menu items
 
 Create menu items of type **Microsoft 365 Calendar → Calendar**, as many as needed (e.g. *All Events*, *Board Meetings*, *Training*). All settings are in the **Options** tab, in four groups:
@@ -376,7 +389,8 @@ Copy files to your template and edit them there:
 - Access tokens live only in memory during a sync; they are never stored, logged or sent to the browser. Graph `@odata.nextLink` URLs are only followed on `graph.microsoft.com`.
 - All event text is treated as untrusted: control characters are stripped on import, all output is escaped, `webLink` must be `https://`, JSON-LD is encoded with `JSON_HEX_*` flags, feeds use RFC 5545 escaping.
 - Every state-changing request checks the CSRF token and ACL; all input goes through typed input filters; all SQL uses the query builder with bound parameters.
-- Personal feed tokens: random 256-bit, hashed (SHA-256), constant-time comparison, rate-limited, shown once, never grant a login.
+- Personal feed tokens: random 256-bit, hashed (SHA-256), constant-time comparison, rate-limited, shown once, never grant a login. A newly created token is kept in the user's session for at most two minutes so that it can be shown once after the redirect; with database sessions it is in `#__session` in clear text for that time.
+- A failed sync keeps the stored events online; see [When access is withdrawn or a sync keeps failing](#when-access-is-withdrawn-or-a-sync-keeps-failing).
 - Confidential calendars: leave **Allow in feeds** off (the default). Public feeds additionally only include guest-visible calendars.
 - No system plugins and no global event listeners; the task plugin only listens to the scheduler's events.
 
@@ -459,7 +473,7 @@ Build the installable package:
 php build/build.php
 ```
 
-The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365calendar-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365calendar.xml`). `php build/build.php --version=0.2.1` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
+The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365calendar-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365calendar.xml`). `php build/build.php --version=0.2.2` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
 
 Versioning follows SemVer; every release adds an entry to `CHANGELOG.md` and, when the schema changes, `sql/updates/mysql/<version>.sql` and `sql/updates/postgresql/<version>.sql`.
 

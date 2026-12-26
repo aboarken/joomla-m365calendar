@@ -306,6 +306,28 @@ $check($titles(new PresetFilter(dateMode: 'fixed', dateFrom: '2030-12-25', dateT
 $check(count($titles(new PresetFilter(dateMode: 'next', days: 3), new VisitorFilter(dateFrom: '2000-01-01', dateTo: '2099-01-01'), $guest)) === 3, 'visitor dates cannot widen the preset window');
 $check($repository->categories([$ids['board']]) === ['Board', 'Training'], 'category list for the visitor filter');
 
+// Only categories of events the menu item's preset can show.
+$presetOnly = FilterResolver::resolve(new PresetFilter(keyword: 'budget'), new VisitorFilter(), [$ids['board']], $now, $utc, $utc);
+$check($repository->categories([$ids['board']], $presetOnly, 'smoke-keyword') === ['Board'], 'category list leaves out categories of events the preset excludes');
+
+// "Hide calendars not synced for N hours": the Staff calendar's last successful
+// sync is made old; with the option on its events disappear, the others stay.
+$db->setQuery(
+    'UPDATE ' . $db->quoteName('#__m365calendar_sync') . ' SET ' . $db->quoteName('last_success') . ' = ' . $db->quote('2001-01-01 00:00:00')
+    . ' WHERE ' . $db->quoteName('calendar_id') . ' = ' . (int) $ids['staff']
+)->execute();
+$all        = FilterResolver::resolve(new PresetFilter(), new VisitorFilter(), [$ids['board'], $ids['staff'], $ids['hr']], $now, $utc, $utc);
+$subjects   = static fn (EventRepository $r): array => array_map(static fn (object $row): string => (string) $row->subject, $r->events($all, $registered, 'title_asc', 100));
+$strict     = new EventRepository($db, 24);
+$check(in_array('Staff only event', $subjects($repository), true), 'by default a calendar with an old last sync stays visible');
+$check(!in_array('Staff only event', $subjects($strict), true) && count($subjects($strict)) === count($subjects($repository)) - 1, 'with the stale limit on, only that calendar is hidden');
+$check($strict->categories([$ids['staff']]) === [], 'and so are its categories');
+$db->setQuery(
+    'UPDATE ' . $db->quoteName('#__m365calendar_sync') . ' SET ' . $db->quoteName('last_success') . ' = ' . $db->quote(gmdate('Y-m-d H:i:s'))
+    . ' WHERE ' . $db->quoteName('calendar_id') . ' = ' . (int) $ids['staff']
+)->execute();
+$check(in_array('Staff only event', $subjects($strict), true), 'it is shown again after a successful sync');
+
 echo "Feed tokens (real store)\n";
 
 $userId = (int) $scalar('SELECT MIN(' . $db->quoteName('id') . ') FROM ' . $db->quoteName('#__users'));
@@ -422,7 +444,10 @@ $check(!\Joomla\Component\M365calendar\Administrator\Service\ConnectionSettingsF
 $check($valid && $stored->get('client_secret') === $encrypted, 'an empty secret field keeps the stored secret');
 
 [$valid] = $saveOptions($other + ['tenant_id' => $tenant, 'client_id' => $client, 'auth_method' => 'secret', 'client_secret' => $encrypted]);
-$check(!$valid && $stored->get('client_secret') === $encrypted, 'an encrypted value is not accepted as a secret');
+$check($valid && $stored->get('client_secret') === $encrypted, 'the stored value sent back unchanged (Web Services API) keeps the stored secret');
+
+[$valid] = $saveOptions($other + ['tenant_id' => $tenant, 'client_id' => $client, 'auth_method' => 'secret', 'client_secret' => 'enc1:' . base64_encode(random_bytes(60))]);
+$check(!$valid && $stored->get('client_secret') === $encrypted, 'another encrypted-looking value is not accepted as a secret');
 
 // A user who may change the options (core.options) but not the connection (core.admin).
 $app->loadIdentity(new \Joomla\CMS\User\User());
@@ -458,6 +483,14 @@ $check(!$valid && str_contains($messages, 'inside the Joomla folder'), 'certific
 $check($valid && (string) $stored->get('client_secret') === '', 'switching to a certificate removes the stored client secret');
 
 echo "Menu item for the HTTP checks\n";
+
+// A six-month all-day event, for the month view check (stored directly: the sync counts above are final).
+$long = (object) [
+    'calendar_id' => $ids['board'], 'graph_id' => 'long', 'uid_hash' => hash('sha256', 'long'), 'subject' => 'Long term event',
+    'location' => '', 'start_utc' => '2031-01-01 00:00:00', 'end_utc' => '2031-07-01 00:00:00', 'all_day' => 1, 'show_as' => '',
+    'categories' => '[]', 'web_link' => '', 'synced_utc' => gmdate('Y-m-d H:i:s'),
+];
+$db->insertObject('#__m365calendar_events', $long);
 
 $componentId = (int) $scalar('SELECT ' . $db->quoteName('extension_id') . ' FROM ' . $db->quoteName('#__extensions') . ' WHERE ' . $db->quoteName('element') . ' = ' . $db->quote('com_m365calendar'));
 

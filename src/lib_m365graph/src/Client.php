@@ -131,7 +131,7 @@ final class Client implements GraphClientInterface
      */
     public function get(string $path, array $query = [], array $headers = []): array
     {
-        return $this->send(self::buildUrl($path, $query), $headers)->json();
+        return self::decode($this->send(self::buildUrl($path, $query), $headers));
     }
 
     /**
@@ -149,9 +149,16 @@ final class Client implements GraphClientInterface
                 throw new GraphException('Too many pages.', 0, '', 'too_many_pages');
             }
 
-            $data = $this->send($url, $headers)->json();
+            $data = self::decode($this->send($url, $headers));
 
-            foreach ((array) ($data['value'] ?? []) as $item) {
+            // A page without a "value" list is not a Graph collection (for example an
+            // HTML page from a proxy). Treating it as "no events" would delete the
+            // calendar's local events, so it is an error.
+            if (!\is_array($data['value'] ?? null)) {
+                throw new GraphException('Unexpected response: no value list.', 0, '', 'invalid_response');
+            }
+
+            foreach ($data['value'] as $item) {
                 if (\is_array($item)) {
                     yield $item;
                 }
@@ -169,6 +176,33 @@ final class Client implements GraphClientInterface
                 $url = $next;
             }
         }
+    }
+
+    /**
+     * Decode a successful response. Graph always answers with a JSON object; anything
+     * else (an HTML page from a proxy or firewall, an empty or cut-off body) is an error.
+     *
+     * @param   HttpResponse  $response  Response with a 2xx status.
+     *
+     * @return  array<string, mixed>
+     *
+     * @throws  GraphException
+     *
+     * @since   0.2.2
+     */
+    private static function decode(HttpResponse $response): array
+    {
+        try {
+            $data = json_decode($response->body, true, 64, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            $data = null;
+        }
+
+        if (!\is_array($data) || ($data !== [] && array_is_list($data))) {
+            throw new GraphException('Unexpected response: not a JSON object.', $response->status, $response->header('request-id'), 'invalid_response');
+        }
+
+        return $data;
     }
 
     /**

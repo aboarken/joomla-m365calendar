@@ -4,6 +4,58 @@ All notable changes to this project are documented here. The project uses
 [Semantic Versioning](https://semver.org/). Every version that changes the
 database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
+## [0.2.2] - 2026-12-26
+
+Fixes from a full audit (security review, logic review, hands-on tests).
+
+### Added
+- Option **Sync → "Hide calendars not synced for (hours)"**. A failed sync
+  keeps the stored events online, also after access to a mailbox was withdrawn
+  in Microsoft 365. With this option a calendar whose last successful sync is
+  too old is hidden from pages and feeds until a sync succeeds again.
+  Default 0 = never hide (as before).
+
+### Fixed
+- **Sync could empty a calendar.** A "200 OK" answer that is not a Graph
+  result (an HTML page from a proxy or firewall, an empty or cut-off body)
+  was read as "no events", so all local events of that calendar were
+  deleted and the sync reported success. Such an answer is now an error and
+  the stored events are kept. "Test connection" no longer reports success
+  for it either.
+- **Month view** did not show an event on days more than 62 days after its
+  start (a term or holiday period lasting several months).
+- **Category filter list** showed category names of events that the menu
+  item's preset filters (keyword, location, date, type) exclude.
+- **Public pages and feeds with array parameters** (`filter_search[]=x`,
+  `list_sort[]=x`, `month[]=x`, `token[]=x`): PHP warnings, and an error page
+  for `month[]` and `token[]`. They now count as "not given".
+- A calendar deleted, unpublished or pointed at another mailbox **while it
+  was being synced** got the fetched events written back (events of the old
+  mailbox, or rows for a calendar that no longer exists).
+- A sync that lost its lock to another run (one calendar slower than the
+  lock duration) carried on next to it; it now stops.
+- Two categories on one event that differ only by accent ("Cafe", "Café")
+  made every sync of that calendar fail on MySQL/MariaDB.
+- A "to" date included all-day events of the following day in time zones
+  whose clocks change at midnight (for example Africa/Cairo).
+- An unreadable key or certificate file during a long sync ended the run
+  with an error page instead of a recorded failure.
+- Feeds kept serving the previous result for up to 15 minutes after a menu
+  item's preset filters were changed.
+- Administrator → Events: sorting by "time" or "category" through the URL
+  gave an error page; "Upcoming/Past" compared all-day events with UTC; the
+  order of events with equal values was not stable (also for the site's
+  "title" order), so paging could repeat or skip events.
+- Web Services API: saving the component options with client secret
+  authentication on was always refused.
+
+### Security
+- A new personal feed token waits in the session for at most two minutes
+  to be shown, instead of until the user's next visit.
+- The HTTP transport's header and body parameters (bearer token, client
+  secret, client assertion) are marked `#[\SensitiveParameter]`, so they
+  cannot appear in a stack trace.
+
 ## [0.2.1] - 2026-12-24
 
 ### Changed

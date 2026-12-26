@@ -153,7 +153,14 @@ final class SyncService
 
             foreach ($this->store->getPublishedCalendars() as $calendar) {
                 $result->add($this->syncCalendar($client, $calendar, $start, $end));
-                $this->store->acquireLock($owner, $this->now(), $this->lockExpiry($this->now()));
+
+                // Renew the lock. If that fails, the lock expired during a slow calendar
+                // and another run took over: stop instead of syncing side by side.
+                if (!$this->store->acquireLock($owner, $this->now(), $this->lockExpiry($this->now()))) {
+                    $this->logger->warning('Sync stopped: the lock was taken over by another run.', ['category' => self::LOG_CATEGORY]);
+
+                    break;
+                }
             }
 
             $this->store->deleteOrphanFeedTokens();
@@ -210,6 +217,14 @@ final class SyncService
                 }
             }
 
+            // Fetching can take minutes. If the calendar was deleted, unpublished or pointed
+            // at another mailbox meanwhile, these events must not be written back.
+            if (!$this->isUnchanged($calendar)) {
+                $this->logger->info('Calendar ' . $calendar->id . ' changed during the sync; skipped.', ['category' => self::LOG_CATEGORY]);
+
+                return new CalendarSyncResult($calendar->id, $calendar->title, false, 0, 'changed');
+            }
+
             $count = $this->store->replaceEvents($calendar->id, array_values($events), $now);
             $this->store->recordStatus($calendar->id, 'ok', '', $count, $now);
 
@@ -219,6 +234,12 @@ final class SyncService
             $this->store->recordStatus($calendar->id, 'error', self::statusMessage($e), null, $now);
 
             return new CalendarSyncResult($calendar->id, $calendar->title, false, 0, self::errorKind($e), $e->getStatusCode(), $e->getRequestId());
+        } catch (ConfigurationException $e) {
+            // For example the key file became unreadable while a new token was needed.
+            $this->logger->error('Calendar ' . $calendar->id . ' sync failed: configuration (' . $e->getReason() . ').', ['category' => self::LOG_CATEGORY]);
+            $this->store->recordStatus($calendar->id, 'error', 'configuration', null, $now);
+
+            return new CalendarSyncResult($calendar->id, $calendar->title, false, 0, 'auth');
         } catch (\RuntimeException $e) {
             // Database errors: keep the old data (the store rolls back).
             $this->logger->error('Calendar ' . $calendar->id . ' could not be stored.', ['category' => self::LOG_CATEGORY]);
@@ -226,6 +247,26 @@ final class SyncService
 
             return new CalendarSyncResult($calendar->id, $calendar->title, false, 0, 'storage');
         }
+    }
+
+    /**
+     * Whether a calendar is still published and still points at the same mailbox and calendar.
+     *
+     * @param   CalendarRef  $calendar  The calendar as it was when the sync started.
+     *
+     * @return  boolean
+     *
+     * @since   0.2.2
+     */
+    private function isUnchanged(CalendarRef $calendar): bool
+    {
+        foreach ($this->store->getPublishedCalendars() as $current) {
+            if ($current->id === $calendar->id) {
+                return strcasecmp($current->mailbox, $calendar->mailbox) === 0 && $current->graphCalendarId === $calendar->graphCalendarId;
+            }
+        }
+
+        return false;
     }
 
     /**

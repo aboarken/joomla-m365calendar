@@ -78,7 +78,22 @@ final class DatabaseEventStore implements EventStoreInterface
 
         $db->setQuery($query)->execute();
 
-        return $db->getAffectedRows() > 0;
+        if ($db->getAffectedRows() > 0) {
+            return true;
+        }
+
+        // MySQL reports no affected row when a renewal writes the values that are
+        // already there (same owner, same second): the lock is then still held.
+        $held = $db->getQuery(true)
+            ->select('COUNT(*)')
+            ->from($db->quoteName('#__m365calendar_sync'))
+            ->where($db->quoteName('calendar_id') . ' = 0')
+            ->where($db->quoteName('lock_owner') . ' = :held')
+            ->where($db->quoteName('locked_until') . ' >= :heldnow')
+            ->bind(':held', $owner)
+            ->bind(':heldnow', $nowStr);
+
+        return (int) $db->setQuery($held)->loadResult() > 0;
     }
 
     /**

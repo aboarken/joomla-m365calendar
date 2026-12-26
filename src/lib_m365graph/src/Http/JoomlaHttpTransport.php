@@ -31,8 +31,13 @@ final class JoomlaHttpTransport implements HttpTransportInterface
      *
      * @since   0.1.0
      */
-    public function request(string $method, string $url, array $headers = [], ?string $body = null, int $timeout = 30): HttpResponse
-    {
+    public function request(
+        string $method,
+        string $url,
+        #[\SensitiveParameter] array $headers = [],
+        #[\SensitiveParameter] ?string $body = null,
+        int $timeout = 30
+    ): HttpResponse {
         if (!str_starts_with($url, 'https://')) {
             throw new \RuntimeException('Only https URLs are allowed.');
         }

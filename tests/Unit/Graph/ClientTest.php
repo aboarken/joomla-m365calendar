@@ -256,4 +256,67 @@ final class ClientTest extends TestCase
             $url
         );
     }
+
+    /**
+     * @return array<string, array{HttpResponse}>
+     */
+    public static function unusableBodies(): array
+    {
+        return [
+            'HTML page from a proxy' => [new HttpResponse(200, ['content-type' => 'text/html'], '<html><body>Blocked</body></html>')],
+            'empty body'             => [new HttpResponse(200, [], '')],
+            'cut-off JSON'           => [new HttpResponse(200, [], '{"value":[{"id":"1"}')],
+            'JSON list'              => [new HttpResponse(200, [], '[{"id":"1"}]')],
+            'object without value'   => [FakeTransport::json(200, ['error' => 'maintenance'])],
+            'value is not a list'    => [FakeTransport::json(200, ['value' => 'none'])],
+        ];
+    }
+
+    /**
+     * A 2xx answer that is not a Graph collection must never read as "no events":
+     * the sync would delete the calendar's local events.
+     *
+     * @dataProvider unusableBodies
+     */
+    public function testUnusableCollectionResponseIsAnError(HttpResponse $response): void
+    {
+        $client = $this->client();
+        $this->transport->queue($response);
+
+        try {
+            iterator_to_array($client->getCollection('/users/a@example.com/calendarView'), false);
+            $this->fail('Expected a GraphException.');
+        } catch (GraphException $e) {
+            $this->assertSame('invalid_response', $e->getErrorCode());
+        }
+    }
+
+    public function testUnusableSecondPageIsAnError(): void
+    {
+        $client = $this->client();
+        $this->transport->queue(
+            FakeTransport::json(200, ['value' => [['id' => '1']], '@odata.nextLink' => 'https://graph.microsoft.com/v1.0/next']),
+            new HttpResponse(200, [], '<html>gateway</html>')
+        );
+
+        $this->expectException(GraphException::class);
+        iterator_to_array($client->getCollection('/users/a@example.com/calendarView'), false);
+    }
+
+    public function testEmptyCollectionIsStillValid(): void
+    {
+        $client = $this->client();
+        $this->transport->queue(FakeTransport::json(200, ['value' => []]));
+
+        $this->assertSame([], iterator_to_array($client->getCollection('/users/a@example.com/calendarView'), false));
+    }
+
+    public function testUnusableSingleResponseIsAnError(): void
+    {
+        $client = $this->client();
+        $this->transport->queue(new HttpResponse(200, [], '<html>login</html>'));
+
+        $this->expectException(GraphException::class);
+        $client->get('/users/a@example.com/calendar');
+    }
 }

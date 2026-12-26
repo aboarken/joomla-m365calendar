@@ -210,4 +210,66 @@ final class SyncServiceTest extends TestCase
         $this->assertSame('access', $result->getCalendars()[1]->errorKind);
         $this->assertSame([], $this->store->events, 'A test never writes events.');
     }
+
+    public function testCalendarChangedDuringSyncIsNotWritten(): void
+    {
+        $path = '/users/board%2Broom%40example.com/calendarView';
+        $old  = new NormalizedEvent('old', hash('sha256', 'old'), 'Old', '', new \DateTimeImmutable('2026-12-01'), new \DateTimeImmutable('2026-12-01'), false, '', [], '', null);
+        $this->store->events[1] = [$old];
+        $this->graph->collections[$path] = [self::graphEvent('a')];
+
+        // While the events are being fetched, an administrator points the calendar at another mailbox.
+        $this->graph->onCollection = function (): void {
+            $this->store->calendars[0] = new CalendarRef(1, 'Board', 'other@example.com');
+        };
+
+        $result = $this->service()->syncAll();
+
+        $this->assertSame([$old], $this->store->events[1], 'Events of the previous mailbox are not written back.');
+        $this->assertSame('changed', $result->getCalendars()[0]->errorKind);
+        $this->assertArrayNotHasKey(1, $this->store->status, 'No status row is created for it.');
+    }
+
+    public function testCalendarDeletedDuringSyncIsNotWritten(): void
+    {
+        $this->graph->collections['/users/board%2Broom%40example.com/calendarView'] = [self::graphEvent('a')];
+        $this->graph->onCollection = function (): void {
+            unset($this->store->calendars[0]);
+        };
+
+        $this->service()->syncAll();
+
+        $this->assertArrayNotHasKey(1, $this->store->events);
+        $this->assertArrayNotHasKey(1, $this->store->status);
+    }
+
+    public function testSyncStopsWhenTheLockIsLost(): void
+    {
+        $this->graph->collections['/users/board%2Broom%40example.com/calendarView'] = [self::graphEvent('a')];
+
+        // The lock expired during calendar 1 and another run took it.
+        $this->graph->onCollection = function (): void {
+            $this->store->lockOwner   = 'another-run';
+            $this->store->lockedUntil = new \DateTimeImmutable('2026-11-24 13:00:00', new \DateTimeZone('UTC'));
+        };
+
+        $result = $this->service()->syncAll();
+
+        $this->assertCount(1, $result->getCalendars(), 'The second calendar is left to the other run.');
+        $this->assertSame('another-run', $this->store->lockOwner, 'The other run keeps its lock.');
+    }
+
+    public function testConfigurationErrorDuringSyncIsRecorded(): void
+    {
+        $path = '/users/board%2Broom%40example.com/calendarView';
+        $this->graph->collections[$path]      = [self::graphEvent('a')];
+        $this->graph->otherFailures[$path]    = new \M365Graph\Exception\ConfigurationException('key file unreadable', 'key_unreadable');
+
+        $result = $this->service()->syncAll();
+
+        $this->assertSame('error', $this->store->status[1]['status']);
+        $this->assertSame('ok', $this->store->status[2]['status'], 'The other calendar is still handled.');
+        $this->assertFalse($result->isSuccess());
+        $this->assertNull($this->store->lockOwner);
+    }
 }
