@@ -83,6 +83,14 @@ class FeedController extends BaseController
     public const MAX_EVENTS = 2000;
 
     /**
+     * How long a new token waits in the session to be shown (the redirect after creating it).
+     *
+     * @var    integer
+     * @since  0.2.2
+     */
+    public const TOKEN_DISPLAY_SECONDS = 120;
+
+    /**
      * Session key holding a newly created personal token until it is shown once.
      *
      * @var    string
@@ -148,7 +156,9 @@ class FeedController extends BaseController
         $levels      = $guestLevels;
 
         if ($mode === FeedCalendarResolver::MODE_PERSONAL) {
-            $token = $this->input->getAlnum('token', '');
+            // token[]=x arrives as an array: that is no token.
+            $token = $this->input->get('token', '', 'raw');
+            $token = \is_string($token) ? (string) preg_replace('/[^A-Za-z0-9]/', '', $token) : '';
 
             if (!$limiter->hit('token|' . FeedTokenService::hash($token), self::LIMIT_PER_TOKEN)) {
                 $this->respond(429, '', ['Retry-After' => (string) $limiter->retryAfter()]);
@@ -180,6 +190,9 @@ class FeedController extends BaseController
             ? 'public.' . (int) $menu->id
             // The view levels are part of the key, so a change of the user's groups applies at once.
             : 'personal.' . $userId . '.' . (int) $menu->id . '.' . md5(implode(',', $levels));
+
+        // So are the menu item's settings: narrowing its preset filters applies at once too.
+        $cacheKey .= '.' . md5($menu->getParams()->toString());
 
         try {
             $cache = Factory::getContainer()->get(CacheControllerFactoryInterface::class)->createCacheController(
@@ -289,7 +302,8 @@ class FeedController extends BaseController
         $hadToken  = $component->getFeedTokenService()->hasToken((int) $user->id);
         $token     = $component->getFeedTokenService()->reset((int) $user->id);
 
-        $this->app->getSession()->set(self::SESSION_KEY, ['user' => (int) $user->id, 'token' => $token]);
+        // Shown once on the page this redirects to; it is only usable for a short time.
+        $this->app->getSession()->set(self::SESSION_KEY, ['user' => (int) $user->id, 'token' => $token, 'expires' => time() + self::TOKEN_DISPLAY_SECONDS]);
 
         $this->setRedirect(
             EventHelper::calendarUrl((int) $menu->id),
@@ -312,7 +326,7 @@ class FeedController extends BaseController
     private function buildFeed(MenuItem $menu, string $mode, array $guestLevels, array $levels): array
     {
         $params     = $menu->getParams();
-        $repository = new EventRepository(Factory::getContainer()->get(DatabaseInterface::class));
+        $repository = EventRepository::create(Factory::getContainer()->get(DatabaseInterface::class));
         $preset     = PresetFilter::fromParams($params);
 
         // Only "Allow in feeds" calendars; public links only Public calendars.

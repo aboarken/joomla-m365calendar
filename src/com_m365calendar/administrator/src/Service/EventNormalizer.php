@@ -91,9 +91,10 @@ final class EventNormalizer
 
             $category = self::cleanText($category, 191);
 
-            // One entry per name, whatever its case: MySQL's key on (event, category)
-            // does not tell "Team" from "team", and a duplicate would fail the whole sync.
-            $key = mb_strtolower($category);
+            // One entry per name, whatever its case or accents: MySQL's key on
+            // (event, category) does not tell "Team" from "team" or "Cafe" from "Café",
+            // and a duplicate would fail the whole sync.
+            $key = self::foldKey($category);
 
             if ($category !== '' && !isset($categories[$key])) {
                 $categories[$key] = $category;
@@ -232,5 +233,29 @@ final class EventNormalizer
         }
 
         return filter_var($url, FILTER_VALIDATE_URL) === false ? '' : $url;
+    }
+
+    /**
+     * Key under which two category names count as the same: lower case, accents removed.
+     *
+     * @param   string  $text  Category name.
+     *
+     * @return  string
+     *
+     * @since   0.2.2
+     */
+    private static function foldKey(string $text): string
+    {
+        $key = mb_strtolower($text);
+
+        if (class_exists(\Normalizer::class)) {
+            $decomposed = \Normalizer::normalize($key, \Normalizer::FORM_KD);
+
+            if (\is_string($decomposed)) {
+                $key = preg_replace('/\p{Mn}+/u', '', $decomposed) ?? $key;
+            }
+        }
+
+        return strtr($key, ['ß' => 'ss', 'æ' => 'ae', 'œ' => 'oe', 'ø' => 'o', 'đ' => 'd', 'ł' => 'l']);
     }
 }

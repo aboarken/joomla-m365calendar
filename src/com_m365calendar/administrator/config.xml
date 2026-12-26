@@ -132,6 +132,17 @@
             filter="integer"
             validate="number"
         />
+        <field
+            name="max_stale_hours"
+            type="number"
+            label="COM_M365CALENDAR_CONFIG_MAX_STALE_HOURS_LABEL"
+            description="COM_M365CALENDAR_CONFIG_MAX_STALE_HOURS_DESC"
+            default="0"
+            min="0"
+            max="8760"
+            filter="integer"
+            validate="number"
+        />
     </fieldset>
 
     <fieldset name="display" label="COM_M365CALENDAR_CONFIG_DISPLAY_LABEL">

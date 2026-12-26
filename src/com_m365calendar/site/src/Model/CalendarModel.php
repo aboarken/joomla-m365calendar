@@ -149,12 +149,15 @@ class CalendarModel extends ListModel
         $mode = (string) $params->get('display_mode', 'list');
 
         if ((int) $params->get('show_view_toggle', 1) === 1) {
-            $mode = (string) $app->getUserStateFromRequest($context . '.mode', 'mode', $mode, 'cmd');
+            $requested = $app->getUserStateFromRequest($context . '.mode', 'mode', $mode, 'cmd');
+            $mode      = \is_string($requested) ? $requested : $mode;
         }
 
         $this->setState('display.mode', \in_array($mode, ['list', 'month'], true) ? $mode : 'list');
 
-        $month = $input->getString('month', '');
+        // Request values can be arrays (month[]=x): those count as not given.
+        $month = $input->get('month', '', 'raw');
+        $month = \is_string($month) ? $month : '';
 
         if (!preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $month) || (int) substr($month, 0, 4) < 1970 || (int) substr($month, 0, 4) > 2200) {
             $month = (new \DateTimeImmutable('now', $this->userTimezone()))->format('Y-m');
@@ -166,7 +169,8 @@ class CalendarModel extends ListModel
         $sort = (string) $params->get('default_ordering', 'start_asc');
 
         if ((int) $params->get('show_filter_bar', 1) === 1 && (int) $params->get('filter_show_sort', 1) === 1) {
-            $sort = (string) $app->getUserStateFromRequest($context . '.list.sort', 'list_sort', $sort, 'cmd');
+            $requested = $app->getUserStateFromRequest($context . '.list.sort', 'list_sort', $sort, 'cmd');
+            $sort      = \is_string($requested) ? $requested : $sort;
         }
 
         $this->setState('list.sort', isset(EventRepository::SORTS[$sort]) ? $sort : 'start_asc');
@@ -316,8 +320,22 @@ class CalendarModel extends ListModel
             return $preset->categories;
         }
 
+        $calendarIds = array_map(static fn (object $c): int => (int) $c->id, $this->getVisitorCalendarOptions());
+
+        // The preset alone (no visitor input): what this menu item can show at all.
+        $presetOnly = FilterResolver::resolve(
+            $preset,
+            new VisitorFilter(),
+            $calendarIds,
+            new \DateTimeImmutable('now', new \DateTimeZone('UTC')),
+            new \DateTimeZone(Factory::getApplication()->get('offset', 'UTC')),
+            $this->userTimezone()
+        );
+
         return $this->getRepository()->categories(
-            array_map(static fn (object $c): int => (int) $c->id, $this->getVisitorCalendarOptions())
+            $calendarIds,
+            $presetOnly,
+            md5((string) $this->getState('menu.params') . '|' . $this->userTimezone()->getName())
         );
     }
 
@@ -399,6 +417,10 @@ class CalendarModel extends ListModel
     {
         $utc = new \DateTimeZone('UTC');
 
+        // Only the days inside the shown grid: an event that started months ago
+        // must still reach the days of this month.
+        [$gridStart, $gridEnd] = $this->monthRange();
+
         if ((int) $item->all_day === 1) {
             // All-day dates are stored as UTC midnights: use the dates as they are.
             $start = new \DateTimeImmutable(substr((string) $item->start_utc, 0, 10), $utc);
@@ -412,13 +434,17 @@ class CalendarModel extends ListModel
             $end   = $end->setTime(0, 0)->modify('+1 day');
         }
 
-        $days = [];
+        $first = $start->format('Y-m-d');
+        $from  = max($first, $gridStart->setTimezone($tz)->format('Y-m-d'));
+        $to    = min($end->format('Y-m-d'), $gridEnd->setTimezone($tz)->format('Y-m-d'));
+        $days  = [];
 
-        for ($d = $start; $d < $end && \count($days) < 62; $d = $d->modify('+1 day')) {
+        for ($d = new \DateTimeImmutable($from, $utc); $d->format('Y-m-d') < $to && \count($days) < 62; $d = $d->modify('+1 day')) {
             $days[] = $d->format('Y-m-d');
         }
 
-        return $days ?: [$start->format('Y-m-d')];
+        // A zero-length event still shows on its day.
+        return $days ?: [$first];
     }
 
     /**
@@ -484,6 +510,6 @@ class CalendarModel extends ListModel
      */
     public function getRepository(): EventRepository
     {
-        return new EventRepository($this->getDatabase());
+        return EventRepository::create($this->getDatabase());
     }
 }

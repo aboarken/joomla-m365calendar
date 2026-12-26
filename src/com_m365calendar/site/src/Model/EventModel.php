@@ -79,7 +79,7 @@ class EventModel extends ItemModel
         if (!isset($this->_item[$pk])) {
             $user       = Factory::getApplication()->getIdentity();
             $levels     = array_map('intval', $user ? $user->getAuthorisedViewLevels() : [1]);
-            $repository = new EventRepository($this->getDatabase());
+            $repository = EventRepository::create($this->getDatabase());
             $accessible = array_map(static fn (object $c): int => (int) $c->id, $repository->accessibleCalendars($levels));
 
             $filter = FilterResolver::resolve(

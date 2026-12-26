@@ -28,6 +28,18 @@ final class FakeGraphClient implements GraphClientInterface
 
     public ?GraphException $authFailure = null;
 
+    /**
+     * Non-Graph exceptions to throw for a path.
+     *
+     * @var array<string, \Throwable>
+     */
+    public array $otherFailures = [];
+
+    /**
+     * Called while a collection is being fetched (to simulate changes during a sync).
+     */
+    public ?\Closure $onCollection = null;
+
     public function authenticate(): void
     {
         if ($this->authFailure !== null) {
@@ -49,6 +61,16 @@ final class FakeGraphClient implements GraphClientInterface
     public function getCollection(string $path, array $query = [], array $headers = []): \Generator
     {
         $this->calls[] = ['path' => $path, 'query' => $query, 'headers' => $headers];
+
+        if (isset($this->otherFailures[$path])) {
+            throw $this->otherFailures[$path];
+        }
+
+        if ($this->onCollection !== null) {
+            $callback           = $this->onCollection;
+            $this->onCollection = null;
+            $callback();
+        }
 
         foreach ($this->collections[$path] ?? [] as $item) {
             yield $item;

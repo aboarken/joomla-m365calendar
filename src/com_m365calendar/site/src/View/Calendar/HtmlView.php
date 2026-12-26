@@ -231,7 +231,10 @@ class HtmlView extends BaseHtmlView
         $url       = '';
 
         // A new token is shown exactly once, then forgotten.
-        if (\is_array($new) && (int) ($new['user'] ?? 0) === (int) $user->id && \is_string($new['token'] ?? null)) {
+        if (
+            \is_array($new) && (int) ($new['user'] ?? 0) === (int) $user->id && \is_string($new['token'] ?? null)
+            && (int) ($new['expires'] ?? 0) >= time()
+        ) {
             $url = $feedBase . (str_contains($feedBase, '?') ? '&' : '?') . 'token=' . rawurlencode($new['token']);
         }
 

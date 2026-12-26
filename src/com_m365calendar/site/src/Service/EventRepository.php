@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Joomla\Component\M365calendar\Site\Service;
 
 use Joomla\CMS\Cache\CacheControllerFactoryInterface;
+use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\Component\M365calendar\Administrator\Filter\EffectiveFilter;
 use Joomla\Component\M365calendar\Administrator\Filter\EventQueryBuilder;
@@ -40,7 +41,7 @@ class EventRepository
     public const SORTS = [
         'start_asc'  => ['e.start_utc ASC', 'e.id ASC'],
         'start_desc' => ['e.start_utc DESC', 'e.id DESC'],
-        'title_asc'  => ['e.subject ASC', 'e.start_utc ASC'],
+        'title_asc'  => ['e.subject ASC', 'e.start_utc ASC', 'e.id ASC'],
     ];
 
     /**
@@ -58,8 +59,48 @@ class EventRepository
      *
      * @since   0.1.0
      */
-    public function __construct(private readonly DatabaseInterface $db)
+    public function __construct(private readonly DatabaseInterface $db, private readonly int $maxStaleHours = 0)
     {
+    }
+
+    /**
+     * Repository configured from the component options.
+     *
+     * @param   DatabaseInterface  $db  Database.
+     *
+     * @return  self
+     *
+     * @since   0.2.2
+     */
+    public static function create(DatabaseInterface $db): self
+    {
+        return new self($db, max(0, (int) ComponentHelper::getParams('com_m365calendar')->get('max_stale_hours', 0)));
+    }
+
+    /**
+     * With the "hide stale calendars" option on, only events of calendars whose last
+     * successful sync is recent enough. A calendar whose access was withdrawn in
+     * Microsoft 365, or that was unpublished for a long time, then stops being shown
+     * instead of staying online with old data.
+     *
+     * @param   QueryInterface  $query           Query with the events table.
+     * @param   string          $calendarColumn  Qualified calendar id column.
+     *
+     * @return  void
+     *
+     * @since   0.2.2
+     */
+    private function onlyFresh(QueryInterface $query, string $calendarColumn): void
+    {
+        if ($this->maxStaleHours <= 0) {
+            return;
+        }
+
+        $db     = $this->db;
+        $cutoff = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('-' . $this->maxStaleHours . ' hours')->format('Y-m-d H:i:s');
+
+        $query->join('INNER', $db->quoteName('#__m365calendar_sync', 'fresh'), $db->quoteName('fresh.calendar_id') . ' = ' . $db->quoteName($calendarColumn))
+            ->where($db->quoteName('fresh.last_success') . ' >= ' . $db->quote($cutoff));
     }
 
     /**
@@ -141,6 +182,7 @@ class EventRepository
             ->whereIn($db->quoteName('c.access'), $viewLevels !== [] ? array_map('intval', $viewLevels) : [-1]);
 
         (new EventQueryBuilder($db))->apply($query, $filter, 'e');
+        $this->onlyFresh($query, 'e.calendar_id');
 
         foreach (self::SORTS[$sort] ?? self::SORTS['start_asc'] as $order) {
             [$column, $direction] = explode(' ', $order);
@@ -196,7 +238,7 @@ class EventRepository
      *
      * @since   0.1.0
      */
-    public function categories(array $calendarIds): array
+    public function categories(array $calendarIds, ?EffectiveFilter $filter = null, string $filterKey = ''): array
     {
         $calendarIds = array_values(array_unique(array_map('intval', $calendarIds)));
         sort($calendarIds);
@@ -205,7 +247,7 @@ class EventRepository
             return [];
         }
 
-        return $this->cached('categories.' . implode(',', $calendarIds), function () use ($calendarIds): array {
+        return $this->cached('categories.' . implode(',', $calendarIds) . '.' . $filterKey . '.' . $this->maxStaleHours, function () use ($calendarIds, $filter): array {
             $db    = $this->db;
             $query = $db->getQuery(true)
                 ->select('DISTINCT ' . $db->quoteName('ec.category'))
@@ -213,6 +255,14 @@ class EventRepository
                 ->join('INNER', $db->quoteName('#__m365calendar_events', 'e'), $db->quoteName('e.id') . ' = ' . $db->quoteName('ec.event_id'))
                 ->whereIn($db->quoteName('e.calendar_id'), $calendarIds)
                 ->order($db->quoteName('ec.category') . ' ASC');
+
+            // Only categories of events the menu item can show: names used by
+            // events its preset filters exclude must not appear in the list.
+            if ($filter !== null) {
+                (new EventQueryBuilder($db))->apply($query, $filter, 'e');
+            }
+
+            $this->onlyFresh($query, 'e.calendar_id');
 
             return $db->setQuery($query, 0, 200)->loadColumn();
         });

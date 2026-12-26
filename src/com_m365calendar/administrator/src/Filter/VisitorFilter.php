@@ -60,7 +60,9 @@ final class VisitorFilter
      */
     public static function fromArray(array $values): self
     {
-        $text = static fn ($v, int $max): string => mb_substr(trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', (string) $v) ?? ''), 0, $max);
+        // Request values can be arrays (filter_search[]=x): those count as empty.
+        $values = array_map(static fn ($v) => \is_scalar($v) ? $v : '', $values);
+        $text   = static fn ($v, int $max): string => mb_substr(trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', (string) $v) ?? ''), 0, $max);
 
         return new self(
             $text($values['search'] ?? '', 100),
