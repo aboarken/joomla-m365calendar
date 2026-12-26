@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The project uses
 [Semantic Versioning](https://semver.org/). Every version that changes the
 database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
-## [Unreleased]
+## [0.2.2] - 2026-12-26
 
 Fixes from a full audit (security review, logic review, hands-on tests).
 
