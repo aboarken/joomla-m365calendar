@@ -1,19 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Update server of the extension under its former name (pkg_m365calendar, up to 0.2.3).
+  It offers pkg_m365integration, which takes over the data and removes the old extension.
+  Keep this entry on the first release under the new name; later releases only go into
+  pkg_m365integration.xml.
+-->
 <updates>
     <update>
-        <name>Microsoft 365 Calendar</name>
-        <description>Microsoft 365 Calendar package (library, component, task plugin)</description>
+        <name>Microsoft 365 Integration (replaces Microsoft 365 Calendar)</name>
+        <description>Microsoft 365 Integration package (library, component, task plugin)</description>
         <element>pkg_m365calendar</element>
         <type>package</type>
-        <version>0.2.3</version>
+        <version>0.3.0</version>
         <client>site</client>
-        <infourl title="Microsoft 365 Calendar">https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.3</infourl>
+        <infourl title="Microsoft 365 Integration">https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.3.0</infourl>
         <downloads>
-            <downloadurl type="full" format="zip">https://github.com/aboarken/joomla-m365calendar/releases/download/v0.2.3/pkg_m365calendar-0.2.3.zip</downloadurl>
+            <downloadurl type="full" format="zip">https://github.com/aboarken/joomla-m365calendar/releases/download/v0.3.0/pkg_m365integration-0.3.0.zip</downloadurl>
         </downloads>
         <!-- SHA-384 of the released zip (also in the release's SHA384SUMS file). -->
-        <sha384>6b3e103d7ca33b4e105c5436c29d93b898050ed846ea6be8d70687d769d31740a3f9d4696163f25df86ea8932cd68218</sha384>
-        <maintainer>M365 Calendar contributors</maintainer>
+        <sha384>f71105ad107ab4e06c23284aa43186b79de0defafb31ad4e9e902f7cc98120e42e2a6752f46b25e52c7ea7ffd7afab5c</sha384>
+        <maintainer>M365 Integration contributors</maintainer>
         <maintainerurl>https://github.com/aboarken/joomla-m365calendar</maintainerurl>
         <targetplatform name="joomla" version="(5|6)\..*"/>
         <php_minimum>8.1</php_minimum>
