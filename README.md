@@ -326,12 +326,14 @@ Events that were marked Private or cancelled in Outlook in the meantime also sta
 
 Create menu items of type **Microsoft 365 Integration → Calendar**, as many as needed (e.g. *All Events*, *Board Meetings*, *Training*). All settings are in the **Options** tab, in four groups:
 
-- **Display**: list or month (with a list/month toggle on the page), events per page, sort order, event detail page on/off, link to Outlook on the web, structured data (JSON-LD, on by default).
+- **Display**: list or month (with a list/month toggle on the page), what the list opens on (this month, or all events), events per page, sort order, event detail page on/off, link to Outlook on the web, structured data (JSON-LD, on by default).
 - **Preset filters** (fixed for the menu item; visitors cannot change them): calendars, categories, location contains, keyword in subject, upcoming/past/all, next/last N days or fixed dates, all-day/timed.
-- **Visitor filters**: show the filter bar and each filter (keyword, month, year, calendar, category, location, upcoming/past; a From / To date range and sorting are off unless you switch them on). A month chosen without a year means that month of the current year; in the month view the Month and Year fields move the grid. Filters are sticky per menu item. The calendar and category lists only contain values allowed by the preset.
+- **Visitor filters**: show the filter bar and each filter (keyword, month, year, calendar, category, location, upcoming/past; a From / To date range is off unless you switch it on). Filters are sticky per menu item. The calendar and category lists only contain values allowed by the preset.
 - **Calendar subscription**: feed (No / Everyone / Logged-in users only), "Add to my calendar" button, feed window (default 180 days ahead, 30 days back).
 
 Preset and visitor filters are always combined with AND on the server. A visitor can narrow the result but never widen it; a request for a calendar or category outside the preset is ignored. Calendar access levels are always respected.
+
+**One month at a time.** The list opens on the current month, with **Previous month** and **Next month** above it for past and future events (and **This month** to come back); the month view has the same links. The Month and Year fields jump to any month; "All months" shows a whole year and "All years" everything. A search or filter looks in the period shown and offers **Search all dates**. A From / To range, where the menu item shows those fields, replaces the month until a month is chosen again. Set **The list opens on** to *All events* for a menu item that should list everything at once, as before 0.3.3.
 
 Event pages have no menu item type: they open from the Calendar page and use its menu item (SEF URL `/{menu-alias}/{event-id}`), so modules, breadcrumbs and URLs stay correct. The month view is a server-rendered table with previous/next links.
 
@@ -391,7 +393,7 @@ Copy files to your template and edit them there:
 | `components/com_m365integration/tmpl/calendar/default.php` (+ `default_list.php`, `default_month.php`) | `templates/YOUR_TEMPLATE/html/com_m365integration/calendar/…` |
 | `components/com_m365integration/tmpl/event/default.php` | `templates/YOUR_TEMPLATE/html/com_m365integration/event/default.php` |
 | `components/com_m365integration/layouts/m365integration/event_card.php` | `templates/YOUR_TEMPLATE/html/layouts/com_m365integration/m365integration/event_card.php` |
-| `…/layouts/m365integration/filter_bar.php`, `add_to_calendar.php`, `subscribe.php` | `templates/YOUR_TEMPLATE/html/layouts/com_m365integration/m365integration/…` |
+| `…/layouts/m365integration/filter_bar.php`, `period_nav.php`, `add_to_calendar.php`, `subscribe.php` | `templates/YOUR_TEMPLATE/html/layouts/com_m365integration/m365integration/…` |
 
 (Or use System → Site Templates → *your template* → Create Overrides.) Keep `$this->escape()` on every value: event data is untrusted, anyone can send an invitation to a synced mailbox.
 
@@ -487,7 +489,7 @@ Build the installable package:
 php build/build.php
 ```
 
-The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365integration-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365integration.xml`). `php build/build.php --version=0.3.2` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
+The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365integration-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365integration.xml`). `php build/build.php --version=0.3.3` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
 
 Versioning follows SemVer; every release adds an entry to `CHANGELOG.md` and, when the schema changes, `sql/updates/mysql/<version>.sql` and `sql/updates/postgresql/<version>.sql`.
 

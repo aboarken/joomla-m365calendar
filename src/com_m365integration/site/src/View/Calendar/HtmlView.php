@@ -108,6 +108,14 @@ class HtmlView extends BaseHtmlView
     protected $yearOptions = [];
 
     /**
+     * The period shown (see CalendarModel::getPeriodNav()).
+     *
+     * @var    array{type: string, first: string, year: int, prev: string, next: string, today: string}
+     * @since  0.3.3
+     */
+    protected $period = ['type' => 'all', 'first' => '', 'year' => 0, 'prev' => '', 'next' => '', 'today' => ''];
+
+    /**
      * Current visitor filter.
      *
      * @var    \Joomla\Component\M365integration\Administrator\Filter\VisitorFilter
@@ -164,6 +172,7 @@ class HtmlView extends BaseHtmlView
         $this->calendarOptions = $model->getVisitorCalendarOptions();
         $this->categoryOptions = $model->getCategoryOptions();
         $this->yearOptions     = $model->getYearOptions();
+        $this->period          = $model->getPeriodNav();
         $this->pageclass_sfx   = htmlspecialchars((string) $this->params->get('pageclass_sfx', ''), ENT_QUOTES, 'UTF-8');
 
         if (\count($errors = $model->getErrors())) {

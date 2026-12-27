@@ -6,6 +6,32 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-27
+
+### Changed
+- **The list opens on the current month.** Above the list are **Previous month** and **Next month** for past
+  and future events, the name of the month, and **This month** to come back. The month reached is remembered
+  like the filters, so page numbers and filters stay in it. A month without events says so by name.
+- **Month and Year fields** show the month on screen and jump to any other; "All months" lists a whole year
+  and "All years" everything. A search or filter looks in the period shown and offers **Search all dates**.
+- New menu item option **Display → The list opens on**: *This month* (default) or *All events* (the
+  behaviour up to 0.3.2).
+- The month view uses the same Previous / Next month buttons, in the accent colour, and keeps its month
+  when a filter changes.
+- Where a menu item shows the From / To fields, a typed range replaces the month until a month is chosen again.
+
+### Removed
+- The **Sort by** field of the filter box and its menu item switch ("Sorting"). The list keeps the order
+  set in the menu item ("Sort order").
+
+### Fixed
+- Choosing "All months" and "All years" when every other field was empty did nothing: Joomla redirects an
+  address whose values are all empty to the plain page.
+
+### Upgrade notes
+- Template overrides of `filter_bar.php`, `calendar/default_list.php` and `calendar/default_month.php` keep
+  working but do not show the new buttons; copy the new files (and the new layout `period_nav.php`) to get them.
+
 ## [0.3.2] - 2026-12-27
 
 ### Changed
@@ -295,6 +321,7 @@ First public release. Not yet tested on a live Joomla site.
 - Release workflow: pushing a tag `v<version>` builds the package and publishes it as a GitHub release.
 - Joomla 6 support for the task plugin's constructor (Joomla 5 still gets the dispatcher it requires).
 
+[0.3.3]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.3
 [0.3.2]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.2
 [0.3.1]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.1
 [0.3.0]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.0

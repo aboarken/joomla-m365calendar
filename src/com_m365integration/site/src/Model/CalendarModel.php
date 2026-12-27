@@ -20,6 +20,7 @@ use Joomla\Component\M365integration\Administrator\Filter\EffectiveFilter;
 use Joomla\Component\M365integration\Administrator\Filter\FilterResolver;
 use Joomla\Component\M365integration\Administrator\Filter\PresetFilter;
 use Joomla\Component\M365integration\Administrator\Filter\VisitorFilter;
+use Joomla\Component\M365integration\Administrator\Filter\VisitorPeriod;
 use Joomla\Component\M365integration\Site\Service\EventRepository;
 use Joomla\Database\QueryInterface;
 
@@ -82,7 +83,6 @@ class CalendarModel extends ListModel
      */
     public const SWITCH_DEFAULTS = [
         'filter_show_dates' => 0,
-        'filter_show_sort'  => 0,
     ];
 
     /**
@@ -141,10 +141,14 @@ class CalendarModel extends ListModel
                 $app->setUserState($context . '.filter.' . $key, null);
             }
 
-            $app->setUserState($context . '.list.sort', null);
+            $app->setUserState($context . '.period', null);
         }
 
-        $visitor = [];
+        // The dates given before this request: a changed date wins over the month shown.
+        $datesBefore = [$app->getUserState($context . '.filter.from'), $app->getUserState($context . '.filter.to')];
+        $visitor     = [];
+        $fieldMonth  = null;
+        $fieldYear   = null;
 
         if ((int) $params->get('show_filter_bar', 1) === 1) {
             foreach (self::VISITOR_FILTERS as $key => $filter) {
@@ -154,18 +158,16 @@ class CalendarModel extends ListModel
                     continue;
                 }
 
-                $visitor[$key] = $app->getUserStateFromRequest($context . '.filter.' . $key, 'filter_' . $key, '', $filter);
+                // Month and Year are a period (below), not a filter of their own.
+                if ($key === 'month') {
+                    $fieldMonth = $input->get('filter_month', null, 'raw');
+                } elseif ($key === 'year') {
+                    $fieldYear = $input->get('filter_year', null, 'raw');
+                } else {
+                    $visitor[$key] = $app->getUserStateFromRequest($context . '.filter.' . $key, 'filter_' . $key, '', $filter);
+                }
             }
         }
-
-        // Month and year fields: a period instead of two dates.
-        $pickMonth = isset($visitor['month']);
-        $pickYear  = isset($visitor['year']);
-        $fMonth    = \is_scalar($visitor['month'] ?? null) ? (int) $visitor['month'] : 0;
-        $fYear     = \is_scalar($visitor['year'] ?? null) ? (int) $visitor['year'] : 0;
-        $fMonth    = $fMonth >= 1 && $fMonth <= 12 ? $fMonth : 0;
-        $fYear     = $fYear >= 1970 && $fYear <= 2200 ? $fYear : 0;
-        unset($visitor['month'], $visitor['year']);
 
         // List or month, with an optional toggle.
         $mode = (string) $params->get('display_mode', 'list');
@@ -178,64 +180,58 @@ class CalendarModel extends ListModel
         $mode = \in_array($mode, ['list', 'month'], true) ? $mode : 'list';
         $this->setState('display.mode', $mode);
 
+        // The period shown: this month unless the visitor chose another one (sticky, like the filters).
+        $today   = new \DateTimeImmutable('now', $this->userTimezone());
+        $default = (string) $params->get('list_period', 'month') === 'all'
+            ? new VisitorPeriod()
+            : new VisitorPeriod((int) $today->format('n'), (int) $today->format('Y'));
+        $stored  = $app->getUserState($context . '.period');
+        $stored  = \is_array($stored) && isset($stored['m'], $stored['y']) ? new VisitorPeriod((int) $stored['m'], (int) $stored['y']) : null;
+
         // Request values can be arrays (month[]=x): those count as not given.
-        $month = $input->get('month', '', 'raw');
-        $month = \is_string($month) ? $month : '';
+        $link  = $input->get('month', '', 'raw');
+        $dates = array_map(
+            static fn ($value): string => \is_scalar($value) ? PresetFilter::date((string) $value) : '',
+            [$visitor['from'] ?? '', $visitor['to'] ?? '']
+        );
+        $datesBefore = array_map(static fn ($value): string => \is_scalar($value) ? PresetFilter::date((string) $value) : '', $datesBefore);
 
-        $explicit = preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $month) && (int) substr($month, 0, 4) >= 1970 && (int) substr($month, 0, 4) <= 2200;
-        $today    = new \DateTimeImmutable('now', $this->userTimezone());
+        $period = VisitorPeriod::resolve(
+            $mode,
+            $stored,
+            $default,
+            $fieldMonth,
+            $fieldYear,
+            \is_string($link) ? $link : '',
+            $today,
+            $mode === 'list' && $dates !== ['', ''],
+            $dates !== $datesBefore
+        );
 
-        if ($mode === 'month' && ($pickMonth || $pickYear)) {
-            // The month grid and the Month / Year fields show the same month.
-            $changed = $input->get('filter_month') !== null || $input->get('filter_year') !== null;
+        $app->setUserState($context . '.period', ['m' => $period->month, 'y' => $period->year]);
 
-            if ($explicit && !$changed) {
-                // Previous / next month: the fields follow.
-                $fYear  = $pickYear ? (int) substr($month, 0, 4) : $fYear;
-                $fMonth = $pickMonth ? (int) substr($month, 5, 2) : $fMonth;
-            } elseif ($fMonth > 0 || $fYear > 0) {
-                $base     = $explicit ? $month : $today->format('Y-m');
-                $month    = \sprintf('%04d-%02d', $fYear ?: (int) substr($base, 0, 4), $fMonth ?: (int) substr($base, 5, 2));
-                $explicit = true;
-                $fYear    = $pickYear ? (int) substr($month, 0, 4) : $fYear;
-                $fMonth   = $pickMonth ? (int) substr($month, 5, 2) : $fMonth;
-            }
-
-            if ($pickMonth) {
-                $app->setUserState($context . '.filter.month', $fMonth ?: '');
-            }
-
-            if ($pickYear) {
-                $app->setUserState($context . '.filter.year', $fYear ?: '');
-            }
-        } elseif ($fMonth > 0 || $fYear > 0) {
-            // List: the chosen period as a date range (a month without a year is that month of this year).
-            $year  = $fYear ?: (int) $today->format('Y');
-            $first = new \DateTimeImmutable(\sprintf('%04d-%02d-01', $year, $fMonth ?: 1), $this->userTimezone());
-            $last  = $fMonth > 0 ? $first->modify('last day of this month') : $first->setDate($year, 12, 31);
-
-            $visitor['from'] = $first->format('Y-m-d');
-            $visitor['to']   = $last->format('Y-m-d');
+        if ($period->clearDates) {
+            $app->setUserState($context . '.filter.from', '');
+            $app->setUserState($context . '.filter.to', '');
+            unset($visitor['from'], $visitor['to']);
         }
 
-        $this->setState('filter.month', $fMonth);
-        $this->setState('filter.year', $fYear);
+        if ($mode === 'list' && ($range = $period->dates()) !== null) {
+            // List: the period as a date range.
+            [$visitor['from'], $visitor['to']] = $range;
+        }
+
+        $this->setState('filter.month', $period->month);
+        $this->setState('filter.year', $period->year);
+        $this->setState('filter.period', $period);
+        // "Clear filters" is offered when the list shows another period than the one it opens on.
+        $this->setState('filter.period_changed', $mode === 'list' && !$period->equals($default));
         $this->setState('filter.visitor', VisitorFilter::fromArray($visitor));
+        $this->setState('display.month', $period->monthKey() ?: $today->format('Y-m'));
+        $this->setState('display.today', $today->format('Y-m'));
 
-        if (!$explicit) {
-            $month = $today->format('Y-m');
-        }
-
-        $this->setState('display.month', $month);
-
-        // Sorting.
+        // Sorting: the menu item's order.
         $sort = (string) $params->get('default_ordering', 'start_asc');
-
-        if ((int) $params->get('show_filter_bar', 1) === 1 && (int) $params->get('filter_show_sort', self::SWITCH_DEFAULTS['filter_show_sort']) === 1) {
-            $requested = $app->getUserStateFromRequest($context . '.list.sort', 'list_sort', $sort, 'cmd');
-            $sort      = \is_string($requested) ? $requested : $sort;
-        }
-
         $this->setState('list.sort', isset(EventRepository::SORTS[$sort]) ? $sort : 'start_asc');
 
         $limit = max(1, min(100, (int) $params->get('events_per_page', 20)));
@@ -397,8 +393,43 @@ class CalendarModel extends ListModel
         }
 
         $first = max(1970, $first, $last - 49);
+        $years = range(min(2200, $last), $first);
 
-        return range(min(2200, $last), $first);
+        // The year shown (reached with Previous / Next month) is always offered.
+        $shown = (int) $this->getState('filter.year');
+
+        if ($shown > 0 && !\in_array($shown, $years, true)) {
+            $years[] = $shown;
+            rsort($years);
+        }
+
+        return $years;
+    }
+
+    /**
+     * The period shown, for the heading and the Previous / Next month links.
+     *
+     * @return  array{type: string, first: string, year: int, prev: string, next: string, today: string}
+     *          type: "month", "year" or "all"; first: first day of the month (Y-m-d H:i:s);
+     *          prev, next: "YYYY-MM" or ''; today: this month as "YYYY-MM" when another month is shown, else ''.
+     *
+     * @since   0.3.3
+     */
+    public function getPeriodNav(): array
+    {
+        /** @var VisitorPeriod $period */
+        $period = $this->getState('filter.period') ?? new VisitorPeriod();
+        $key    = $period->monthKey();
+        $today  = (string) $this->getState('display.today');
+
+        return [
+            'type'  => $key !== '' ? 'month' : ($period->year > 0 ? 'year' : 'all'),
+            'first' => $key !== '' ? $key . '-01 00:00:00' : '',
+            'year'  => $period->year,
+            'prev'  => $period->neighbour(-1),
+            'next'  => $period->neighbour(1),
+            'today' => $key !== '' && $key !== $today ? $today : '',
+        ];
     }
 
     /**
