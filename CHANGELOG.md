@@ -6,6 +6,10 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+### Changed
+- **Filter box**: with four fields or fewer, the fields are on one row (they were always split over two
+  rows). Five or more fields keep two even rows; on narrow layouts and phones the fields wrap as before.
+
 ## [0.3.3] - 2026-12-27
 
 ### Changed

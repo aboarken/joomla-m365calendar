@@ -37,7 +37,7 @@ $month      = (int) ($displayData['filterMonth'] ?? 0);
 $year       = (int) ($displayData['filterYear'] ?? 0);
 $years      = $displayData['years'] ?? [];
 
-// Fields shown, to lay them out on two even rows (see site.css).
+// Fields shown, to lay them out on one row (up to four fields) or two even rows (see site.css).
 $fields = (int) $show('filter_show_search')
     + 2 * (int) $show('filter_show_dates')
     + (int) $show('filter_show_month')
@@ -47,7 +47,8 @@ $fields = (int) $show('filter_show_search')
     + (int) $show('filter_show_location')
     + (int) $show('filter_show_time')
     + (int) $show('show_view_toggle');
-$columns    = max(1, (int) ceil($fields / 2));
+// A single field takes half of the row instead of its whole width.
+$columns    = $fields <= 4 ? max(2, $fields) : (int) ceil($fields / 2);
 // In the list a month or year reaches this layout as dates too: only dates the visitor typed are shown and counted.
 $typed      = $show('filter_show_dates') && !($displayData['mode'] === 'list' && ($month > 0 || $year > 0));
 $dateFrom   = $typed ? $visitor->dateFrom : '';
@@ -57,7 +58,7 @@ $active     = $visitor->search !== '' || $dateFrom !== '' || $dateTo !== '' || $
     || !empty($displayData['periodChanged']);
 ?>
 <form class="m365integration-filters card card-body mb-3" data-m365integration-autosubmit method="get" action="<?php echo $this->escape(EventHelper::calendarUrl($itemId)); ?>" role="search" aria-label="<?php echo Text::_('COM_M365INTEGRATION_FILTER_FORM_LABEL'); ?>">
-    <?php // Two even rows when the box is wide enough (see site.css); otherwise the fields wrap. ?>
+    <?php // One row (up to four fields) or two even rows when the box is wide enough (see site.css); otherwise the fields wrap. ?>
     <div class="row g-3 align-items-end m365integration-filter-row" style="--m365integration-filter-cols: <?php echo $columns; ?>">
         <?php if ($show('filter_show_search')) : ?>
             <div class="col-12 col-sm-6 col-md-4">

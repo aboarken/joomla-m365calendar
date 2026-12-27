@@ -308,9 +308,10 @@
 }
 
 /*
- * Filter box: two even rows when the box itself is wide enough (whatever the
- * screen or the template's side columns); below that the fields wrap in the
- * Bootstrap grid. The number of columns comes from the layout (half the fields).
+ * Filter box: one row for up to four fields, two even rows for more, when the
+ * box itself is wide enough (whatever the screen or the template's side
+ * columns); below that the fields wrap in the Bootstrap grid. The number of
+ * columns comes from the layout.
  */
 .m365integration .m365integration-filters {
   container-type: inline-size;
