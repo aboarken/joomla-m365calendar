@@ -6,6 +6,8 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-27
+
 ### Changed
 - **Sync → Days back** can now be up to 3650 (about 10 years; was 730).
   Microsoft Graph accepts at most 1825 days per request, so a long window is
@@ -248,6 +250,8 @@ First public release. Not yet tested on a live Joomla site.
 - Release workflow: pushing a tag `v<version>` builds the package and publishes it as a GitHub release.
 - Joomla 6 support for the task plugin's constructor (Joomla 5 still gets the dispatcher it requires).
 
+[0.2.3]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.3
+[0.2.2]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.2
 [0.2.1]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.1
 [0.2.0]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.0
 [0.1.3]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.1.3
