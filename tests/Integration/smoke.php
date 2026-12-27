@@ -223,7 +223,9 @@ $count  = static fn (string $where = '1 = 1') => (int) $scalar("SELECT COUNT(*) 
 
 $result = $service->syncAll('smoke');
 $check($result->state === SyncResult::DONE && $result->failedCount() === 0, 'first sync succeeds for all calendars');
-$check($client->paths === [$boardPath, $staffPath, $hrPath], 'Graph paths are URL-encoded (mailbox with "+", calendar ID with "/+=")');
+$check(array_values(array_unique($client->paths)) === [$boardPath, $staffPath, $hrPath], 'Graph paths are URL-encoded (mailbox with "+", calendar ID with "/+=")');
+// The window of this test is ten years: more than Graph accepts in one request.
+$check(count($client->paths) === 3 * 6, 'a ten-year window is fetched in pieces, and events returned by several pieces are stored once');
 $check($count($db->quoteName('calendar_id') . ' = ' . $ids['board']) === 5, 'private and cancelled events are not stored');
 $check($count($db->quoteName('subject') . ' LIKE ' . $db->quote('%SECRET%') . ' OR ' . $db->quoteName('web_link') . ' LIKE ' . $db->quote('%SECRET%')) === 0, 'no body or attendee data is stored');
 

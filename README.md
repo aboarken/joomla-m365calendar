@@ -260,7 +260,7 @@ Still denied with `InScope` = `True`?
 | Tab | Settings |
 |---|---|
 | **Connection** (only `core.admin`) | Tenant ID (GUID or domain), Client ID (GUID), **Authentication** (*Certificate* or *Client secret*), then either certificate path and private key path, or the client secret. Validated on save: GUID/domain format; for a certificate: files exist, are readable, are outside the web root, contain a certificate / an RSA key ≥ 2048 bits, and the key matches the certificate; for a secret: it is the secret's Value, not its ID. Users without `core.admin` see a notice instead of the fields; whatever they submit, the stored connection stays as it is. |
-| **Sync** | Days back (default 30), days ahead (default 365), time zone sent to Graph (`Prefer: outlook.timezone`), lock expiry. |
+| **Sync** | Days back (default 30, up to 3650 = about 10 years), days ahead (default 365, up to 1095). Events outside this window are not on the site; raise "Days back" to show older events, time zone sent to Graph (`Prefer: outlook.timezone`), lock expiry. |
 | **Display** | Events per page, date format, first day of the week, show location / categories / calendar name. |
 | **Frontend Assets** | Bootstrap and jQuery, see [below](#bootstrap-and-jquery). |
 | **Permissions** | `core.admin`, `core.options`, `core.manage`, `core.create`, `core.edit`, `core.edit.state`, `core.delete` and **`m365calendar.sync`** (Sync now / Test connection). |

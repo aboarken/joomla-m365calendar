@@ -51,7 +51,6 @@ class CalendarModel extends ListModel
         'calendar' => 'uint',
         'category' => 'string',
         'location' => 'string',
-        'type'     => 'cmd',
         'time'     => 'cmd',
     ];
 
@@ -68,7 +67,6 @@ class CalendarModel extends ListModel
         'calendar' => 'filter_show_calendar',
         'category' => 'filter_show_category',
         'location' => 'filter_show_location',
-        'type'     => 'filter_show_type',
         'time'     => 'filter_show_time',
     ];
 

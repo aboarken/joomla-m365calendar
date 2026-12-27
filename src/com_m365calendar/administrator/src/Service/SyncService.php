@@ -58,6 +58,14 @@ final class SyncService
     public const PAGE_SIZE = 100;
 
     /**
+     * Longest calendarView range per request, in days (Graph refuses more than 1825).
+     *
+     * @var    integer
+     * @since  0.2.3
+     */
+    public const WINDOW_PIECE_DAYS = 730;
+
+    /**
      * Factory creating a Graph client from settings.
      *
      * @var    \Closure(ConnectionSettings): GraphClientInterface
@@ -198,22 +206,28 @@ final class SyncService
 
         try {
             $events = [];
-            $items  = $client->getCollection(
-                $calendar->calendarViewPath(),
-                [
-                    'startDateTime' => $start->format('Y-m-d\TH:i:s\Z'),
-                    'endDateTime'   => $end->format('Y-m-d\TH:i:s\Z'),
-                    '$select'       => self::SELECT,
-                    '$top'          => self::PAGE_SIZE,
-                ],
-                ['Prefer' => 'outlook.timezone="' . $this->options->timezone . '"']
-            );
 
-            foreach ($items as $item) {
-                $event = $this->normalizer->normalize($item, $this->options->timezone);
+            // Graph accepts at most 1825 days per calendarView request, so a long window
+            // is fetched in pieces. An event that crosses a boundary comes back in both
+            // pieces; it is stored once (same key).
+            foreach (self::pieces($start, $end) as [$from, $to]) {
+                $items = $client->getCollection(
+                    $calendar->calendarViewPath(),
+                    [
+                        'startDateTime' => $from->format('Y-m-d\TH:i:s\Z'),
+                        'endDateTime'   => $to->format('Y-m-d\TH:i:s\Z'),
+                        '$select'       => self::SELECT,
+                        '$top'          => self::PAGE_SIZE,
+                    ],
+                    ['Prefer' => 'outlook.timezone="' . $this->options->timezone . '"']
+                );
 
-                if ($event !== null) {
-                    $events[$event->uidHash] = $event;
+                foreach ($items as $item) {
+                    $event = $this->normalizer->normalize($item, $this->options->timezone);
+
+                    if ($event !== null) {
+                        $events[$event->uidHash] = $event;
+                    }
                 }
             }
 
@@ -247,6 +261,28 @@ final class SyncService
 
             return new CalendarSyncResult($calendar->id, $calendar->title, false, 0, 'storage');
         }
+    }
+
+    /**
+     * Split a window into pieces of at most WINDOW_PIECE_DAYS days.
+     *
+     * @param   \DateTimeImmutable  $start  Window start.
+     * @param   \DateTimeImmutable  $end    Window end.
+     *
+     * @return  array<int, array{\DateTimeImmutable, \DateTimeImmutable}>
+     *
+     * @since   0.2.3
+     */
+    public static function pieces(\DateTimeImmutable $start, \DateTimeImmutable $end): array
+    {
+        $pieces = [];
+
+        for ($from = $start; $from < $end; $from = $to) {
+            $to       = min($end, $from->modify('+' . self::WINDOW_PIECE_DAYS . ' days'));
+            $pieces[] = [$from, $to];
+        }
+
+        return $pieces;
     }
 
     /**

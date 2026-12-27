@@ -62,7 +62,7 @@ final class SyncOptions
         }
 
         return new self(
-            max(0, min(730, (int) $params->get('sync_days_back', 30))),
+            max(0, min(3650, (int) $params->get('sync_days_back', 30))),
             max(1, min(1095, (int) $params->get('sync_days_ahead', 365))),
             $tz,
             max(2, min(120, (int) $params->get('lock_minutes', 15)))

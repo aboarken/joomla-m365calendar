@@ -41,6 +41,88 @@
   min-width: 14rem;
 }
 
+.m365calendar .m365calendar-card-main {
+  min-width: 0;
+}
+
+/* In a card the menu opens over the content instead of pushing it down. */
+.m365calendar .m365calendar-card .m365calendar-add {
+  position: relative;
+}
+
+.m365calendar .m365calendar-card .m365calendar-add-menu {
+  position: absolute;
+  inset-inline-start: 0;
+  z-index: 10;
+}
+
+@media (min-width: 768px) {
+  .m365calendar .m365calendar-card .m365calendar-add-menu {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+  }
+}
+
+/*
+ * Filter box: all fields and the buttons on one row when the box itself is
+ * wide enough (whatever the screen or the template's side columns); below
+ * that the fields wrap in a grid.
+ */
+.m365calendar .m365calendar-filters {
+  container-type: inline-size;
+}
+
+@container (min-width: 46rem) {
+  .m365calendar .m365calendar-filter-row {
+    flex-wrap: nowrap;
+  }
+
+  .m365calendar .m365calendar-filter-row > * {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+
+  .m365calendar .m365calendar-filter-row > .m365calendar-filter-date {
+    flex-grow: 1.5;
+  }
+
+  .m365calendar .m365calendar-filter-row > :has(> .form-select) {
+    flex-grow: 1.4;
+  }
+
+  .m365calendar .m365calendar-filter-row > .m365calendar-filter-buttons {
+    flex: 0 0 auto;
+  }
+
+  .m365calendar .m365calendar-filter-row .form-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    font-size: 0.875rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .m365calendar .m365calendar-filter-row .form-control,
+  .m365calendar .m365calendar-filter-row .form-select,
+  .m365calendar .m365calendar-filter-row .btn {
+    font-size: 0.875rem;
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+  }
+
+  .m365calendar .m365calendar-filter-row .form-control {
+    padding-inline: 0.5rem;
+  }
+
+  .m365calendar .m365calendar-filter-row .form-select {
+    padding-inline-start: 0.5rem;
+    padding-inline-end: 1.75rem;
+    background-position: right 0.4rem center;
+  }
+}
+
 .m365calendar .m365calendar-add-menu a {
   display: block;
   padding: 0.25rem 0.5rem;

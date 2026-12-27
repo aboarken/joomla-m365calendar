@@ -96,7 +96,7 @@
             description="COM_M365CALENDAR_CONFIG_SYNC_DAYS_BACK_DESC"
             default="30"
             min="0"
-            max="730"
+            max="3650"
             filter="integer"
             validate="number"
         />

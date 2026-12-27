@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The project uses
 [Semantic Versioning](https://semver.org/). Every version that changes the
 database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
+## [Unreleased]
+
+### Changed
+- **Sync → Days back** can now be up to 3650 (about 10 years; was 730).
+  Microsoft Graph accepts at most 1825 days per request, so a long window is
+  fetched in pieces of two years. The default (30 days) is unchanged.
+- **Filter box**: all fields and the buttons are on one row when the box is
+  wide enough (about 740 px); on narrower layouts and phones they wrap.
+- **Event list**: the "Add to my calendar" button is at the right of each
+  event (below the details on small screens), and its menu opens over the
+  list instead of pushing the following events down.
+
+### Removed
+- The visitor filter "Type" (all-day / timed) and its menu item switch. The
+  menu item's preset "Event type" is unchanged. Template overrides of
+  `filter_bar.php` that still send `filter_type` are ignored.
+
 ## [0.2.2] - 2026-12-26
 
 Fixes from a full audit (security review, logic review, hands-on tests).
