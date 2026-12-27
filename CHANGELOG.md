@@ -6,6 +6,12 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-27
+
+### Changed
+- **Filter box**: with four fields or fewer, the fields are on one row (they were always split over two
+  rows). Five or more fields keep two even rows; on narrow layouts and phones the fields wrap as before.
+
 ## [0.3.3] - 2026-12-27
 
 ### Changed
@@ -321,6 +327,7 @@ First public release. Not yet tested on a live Joomla site.
 - Release workflow: pushing a tag `v<version>` builds the package and publishes it as a GitHub release.
 - Joomla 6 support for the task plugin's constructor (Joomla 5 still gets the dispatcher it requires).
 
+[0.3.4]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.4
 [0.3.3]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.3
 [0.3.2]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.2
 [0.3.1]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.1

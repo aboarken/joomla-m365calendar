@@ -524,7 +524,11 @@ foreach (['smoke-events' => ['public', 1], 'smoke-personal' => ['personal', 1], 
         'access'       => $menuAccess,
         'language'     => '*',
         'client_id'    => 0,
-        'params'       => json_encode(['feed_mode' => $feedMode, 'show_filter_bar' => 1, 'events_per_page' => 20]),
+        // smoke-personal shows four filter fields only (Search, Month, Year, View): those are laid out on one row.
+        'params'       => json_encode(
+            ['feed_mode' => $feedMode, 'show_filter_bar' => 1, 'events_per_page' => 20]
+            + ($alias === 'smoke-personal' ? ['filter_show_category' => 0, 'filter_show_location' => 0, 'filter_show_time' => 0] : [])
+        ),
     ]);
     $check($menu->check() && $menu->store() && $menu->rebuildPath($menu->id), "menu item /$alias created");
 
