@@ -6,6 +6,8 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-27
+
 ### Changed
 - **Event page redesigned.** Title, details and buttons now have fixed sizes of their own, so the page looks
   the same on every template; the details are an aligned list of labels and values (the label is above its
@@ -293,6 +295,7 @@ First public release. Not yet tested on a live Joomla site.
 - Release workflow: pushing a tag `v<version>` builds the package and publishes it as a GitHub release.
 - Joomla 6 support for the task plugin's constructor (Joomla 5 still gets the dispatcher it requires).
 
+[0.3.2]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.2
 [0.3.1]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.1
 [0.3.0]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.0
 [0.2.3]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.2.3
