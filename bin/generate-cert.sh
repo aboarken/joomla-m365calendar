@@ -17,7 +17,7 @@ set -euo pipefail
 
 OUT_DIR="${1:-./m365integration-cert}"
 DAYS="${2:-730}"
-CN="${M365INTEGRATION_CERT_CN:-joomla-m365calendar}"
+CN="${M365INTEGRATION_CERT_CN:-joomla-m365integration}"
 
 command -v openssl >/dev/null 2>&1 || { echo "openssl is required" >&2; exit 1; }
 

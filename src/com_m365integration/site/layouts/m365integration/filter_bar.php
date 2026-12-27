@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 use Joomla\CMS\Language\Text;
 use Joomla\Component\M365integration\Site\Helper\EventHelper;
+use Joomla\Component\M365integration\Site\Model\CalendarModel;
 
 /**
  * Visitor filter bar (GET form). Calendar and category lists only contain
@@ -32,11 +33,16 @@ $categories = $displayData['categories'];
 $sort       = $displayData['sort'];
 $itemId     = (int) $displayData['itemId'];
 $prefix     = 'm365integration-filter-' . $itemId . '-';
-$show       = static fn (string $key): bool => (int) $params->get($key, 1) === 1;
+$show       = static fn (string $key): bool => (int) $params->get($key, CalendarModel::SWITCH_DEFAULTS[$key] ?? 1) === 1;
+$month      = (int) ($displayData['filterMonth'] ?? 0);
+$year       = (int) ($displayData['filterYear'] ?? 0);
+$years      = $displayData['years'] ?? [];
 
 // Fields shown, to lay them out on two even rows (see site.css).
 $fields = (int) $show('filter_show_search')
     + 2 * (int) $show('filter_show_dates')
+    + (int) $show('filter_show_month')
+    + (int) $show('filter_show_year')
     + (int) ($show('filter_show_calendar') && \count($calendars) > 1)
     + (int) ($show('filter_show_category') && $categories !== [])
     + (int) $show('filter_show_location')
@@ -45,7 +51,8 @@ $fields = (int) $show('filter_show_search')
     + (int) ($show('filter_show_sort') && $displayData['mode'] === 'list');
 $columns    = max(1, (int) ceil($fields / 2));
 $active     = $visitor->search !== '' || $visitor->dateFrom !== '' || $visitor->dateTo !== '' || $visitor->calendarId > 0
-    || $visitor->category !== '' || $visitor->location !== '' || $visitor->timeRange !== 'all';
+    || $visitor->category !== '' || $visitor->location !== '' || $visitor->timeRange !== 'all'
+    || ($displayData['mode'] === 'list' && ($month > 0 || $year > 0));
 ?>
 <form class="m365integration-filters card card-body mb-3" data-m365integration-autosubmit method="get" action="<?php echo $this->escape(EventHelper::calendarUrl($itemId)); ?>" role="search" aria-label="<?php echo Text::_('COM_M365INTEGRATION_FILTER_FORM_LABEL'); ?>">
     <?php // Two even rows when the box is wide enough (see site.css); otherwise the fields wrap. ?>
@@ -65,6 +72,30 @@ $active     = $visitor->search !== '' || $visitor->dateFrom !== '' || $visitor->
             <div class="col-6 col-md-4 m365integration-filter-date">
                 <label class="form-label" for="<?php echo $prefix; ?>to"><?php echo Text::_('COM_M365INTEGRATION_FILTER_TO'); ?></label>
                 <input type="date" class="form-control" name="filter_to" id="<?php echo $prefix; ?>to" value="<?php echo $this->escape($visitor->dateTo); ?>">
+            </div>
+        <?php endif; ?>
+
+        <?php if ($show('filter_show_month')) : ?>
+            <div class="col-6 col-md-4">
+                <label class="form-label" for="<?php echo $prefix; ?>month"><?php echo Text::_('COM_M365INTEGRATION_FILTER_MONTH'); ?></label>
+                <select class="form-select" name="filter_month" id="<?php echo $prefix; ?>month">
+                    <option value=""><?php echo Text::_('COM_M365INTEGRATION_FILTER_ALL_MONTHS'); ?></option>
+                    <?php foreach (['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'] as $i => $name) : ?>
+                        <option value="<?php echo $i + 1; ?>"<?php echo $month === $i + 1 ? ' selected' : ''; ?>><?php echo Text::_($name); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($show('filter_show_year')) : ?>
+            <div class="col-6 col-md-4">
+                <label class="form-label" for="<?php echo $prefix; ?>year"><?php echo Text::_('COM_M365INTEGRATION_FILTER_YEAR'); ?></label>
+                <select class="form-select" name="filter_year" id="<?php echo $prefix; ?>year">
+                    <option value=""><?php echo Text::_('COM_M365INTEGRATION_FILTER_ALL_YEARS'); ?></option>
+                    <?php foreach ($years as $option) : ?>
+                        <option value="<?php echo (int) $option; ?>"<?php echo $year === (int) $option ? ' selected' : ''; ?>><?php echo (int) $option; ?></option>
+                    <?php endforeach; ?>
+                </select>
             </div>
         <?php endif; ?>
 
@@ -143,7 +174,8 @@ $active     = $visitor->search !== '' || $visitor->dateFrom !== '' || $visitor->
             <input type="hidden" name="view" value="calendar">
             <input type="hidden" name="Itemid" value="<?php echo $itemId; ?>">
         <?php endif; ?>
-        <?php if ($displayData['mode'] === 'month') : ?>
+        <?php // With Month / Year fields the grid follows those; otherwise it keeps its month. ?>
+        <?php if ($displayData['mode'] === 'month' && !$show('filter_show_month') && !$show('filter_show_year')) : ?>
             <input type="hidden" name="month" value="<?php echo $this->escape($displayData['month']); ?>">
         <?php endif; ?>
         <noscript>
