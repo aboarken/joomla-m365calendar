@@ -6,6 +6,19 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+### Changed
+- **Event page redesigned.** Title, details and buttons now have fixed sizes of their own, so the page looks
+  the same on every template; the details are an aligned list of labels and values (the label is above its
+  value on phones), with the calendar's colour as a stripe on the card as in the event list.
+- **Event page**: "Back to the calendar" is a button like the other two (with an arrow that follows the
+  reading direction), "Open in Outlook" uses the accent colour, and the "Add to my calendar" menu opens over
+  the page instead of pushing the other buttons aside.
+- A template override of `event/default.php` keeps its own markup; copy the new file again to get the new design.
+
+### Fixed
+- Event page: the details ("When", "Where", "Calendar", "Categories") were shown much larger than the rest
+  of the page on templates that give Bootstrap's spacing classes (`.mb-0`) a font size.
+
 ## [0.3.0] - 2026-12-27
 
 ### Changed
