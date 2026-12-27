@@ -64,10 +64,12 @@ final class AssetHelper
         $css    = '';
 
         if (preg_match('/^#[0-9a-f]{6}$/', $accent)) {
-            $css .= '.m365calendar{--m365calendar-accent:' . $accent . ';}';
-        } else {
-            $wa->useScript('m365calendar.accent');
+            // "!important" so that it wins over the colour site.js sets on the element.
+            $css .= '.m365calendar{--m365calendar-accent:' . $accent . ' !important;}';
         }
+
+        // Applies filter fields on change and reads the template's accent colour.
+        $wa->useScript('m365calendar.page');
 
         foreach ($calendars as $calendar) {
             $color = strtolower((string) ($calendar->color ?? ''));

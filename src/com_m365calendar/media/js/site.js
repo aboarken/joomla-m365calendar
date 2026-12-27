@@ -1,5 +1,8 @@
 /**
- * com_m365calendar - take the accent colour from the template.
+ * com_m365calendar - page behaviour.
+ *
+ * 1. Filter box: a field is applied as soon as it changes (there are no buttons).
+ * 2. Accent colour taken from the template:
  *
  * Many templates give .btn-primary their own colour without changing the
  * Bootstrap variables, so CSS alone cannot know it. The colour of a hidden
@@ -35,9 +38,56 @@
     });
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', apply);
-  } else {
+  const autoSubmit = () => {
+    document.querySelectorAll('form[data-m365calendar-autosubmit]').forEach((form) => {
+      const submit = () => {
+        if (form.dataset.m365calendarBusy) {
+          return;
+        }
+
+        form.dataset.m365calendarBusy = '1';
+        form.setAttribute('aria-busy', 'true');
+        form.submit();
+      };
+
+      // Selects, dates and text fields (a text field "changes" when it is left).
+      form.addEventListener('change', (event) => {
+        const field = event.target;
+
+        // A date typed by hand is "valid" after the first digit of the year (0002): wait for a real year.
+        if (field instanceof HTMLInputElement && field.type === 'date' && field.value !== '' && field.value < '1900-01-01') {
+          return;
+        }
+
+        submit();
+      });
+
+      // Enter in a text field applies it at once.
+      form.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
+          event.preventDefault();
+          submit();
+        }
+      });
+    });
+  };
+
+  // A page restored from the back/forward cache must accept changes again.
+  window.addEventListener('pageshow', () => {
+    document.querySelectorAll('form[data-m365calendar-autosubmit]').forEach((form) => {
+      delete form.dataset.m365calendarBusy;
+      form.removeAttribute('aria-busy');
+    });
+  });
+
+  const start = () => {
     apply();
+    autoSubmit();
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
   }
 })();

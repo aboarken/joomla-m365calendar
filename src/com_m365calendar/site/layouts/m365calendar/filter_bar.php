@@ -33,8 +33,10 @@ $sort       = $displayData['sort'];
 $itemId     = (int) $displayData['itemId'];
 $prefix     = 'm365calendar-filter-' . $itemId . '-';
 $show       = static fn (string $key): bool => (int) $params->get($key, 1) === 1;
+$active     = $visitor->search !== '' || $visitor->dateFrom !== '' || $visitor->dateTo !== '' || $visitor->calendarId > 0
+    || $visitor->category !== '' || $visitor->location !== '' || $visitor->timeRange !== 'all';
 ?>
-<form class="m365calendar-filters card card-body mb-3" method="get" action="<?php echo $this->escape(EventHelper::calendarUrl($itemId)); ?>" role="search" aria-label="<?php echo Text::_('COM_M365CALENDAR_FILTER_FORM_LABEL'); ?>">
+<form class="m365calendar-filters card card-body mb-3" data-m365calendar-autosubmit method="get" action="<?php echo $this->escape(EventHelper::calendarUrl($itemId)); ?>" role="search" aria-label="<?php echo Text::_('COM_M365CALENDAR_FILTER_FORM_LABEL'); ?>">
     <?php // One row when the box is wide enough (see site.css); otherwise the fields wrap. ?>
     <div class="row g-2 align-items-end m365calendar-filter-row">
         <?php if ($show('filter_show_search')) : ?>
@@ -123,20 +125,27 @@ $show       = static fn (string $key): bool => (int) $params->get($key, 1) === 1
             </div>
         <?php endif; ?>
 
-        <div class="col-12 col-md-auto d-flex gap-2 flex-nowrap m365calendar-filter-buttons">
-            <?php if (!\Joomla\CMS\Factory::getApplication()->get('sef')) : ?>
-                <?php // A GET form drops the action's query string, so pass it as fields. ?>
-                <input type="hidden" name="option" value="com_m365calendar">
-                <input type="hidden" name="view" value="calendar">
-                <input type="hidden" name="Itemid" value="<?php echo $itemId; ?>">
-            <?php endif; ?>
-            <?php if ($displayData['mode'] === 'month') : ?>
-                <input type="hidden" name="month" value="<?php echo $this->escape($displayData['month']); ?>">
-            <?php endif; ?>
-            <button type="submit" class="btn btn-primary text-nowrap"><?php echo Text::_('COM_M365CALENDAR_FILTER_APPLY'); ?></button>
-            <a class="btn btn-outline-secondary text-nowrap" href="<?php echo $this->escape(EventHelper::calendarUrl($itemId, ['filter_reset' => 1])); ?>">
+        <?php // No buttons: site.js applies a field as soon as it changes. Without JavaScript the button below is shown. ?>
+        <?php if (!\Joomla\CMS\Factory::getApplication()->get('sef')) : ?>
+            <?php // A GET form drops the action's query string, so pass it as fields. ?>
+            <input type="hidden" name="option" value="com_m365calendar">
+            <input type="hidden" name="view" value="calendar">
+            <input type="hidden" name="Itemid" value="<?php echo $itemId; ?>">
+        <?php endif; ?>
+        <?php if ($displayData['mode'] === 'month') : ?>
+            <input type="hidden" name="month" value="<?php echo $this->escape($displayData['month']); ?>">
+        <?php endif; ?>
+        <noscript>
+            <div class="col-12 col-md-auto m365calendar-filter-buttons">
+                <button type="submit" class="btn btn-primary text-nowrap"><?php echo Text::_('COM_M365CALENDAR_FILTER_APPLY'); ?></button>
+            </div>
+        </noscript>
+    </div>
+    <?php if ($active) : ?>
+        <p class="m365calendar-filter-clear small mt-2 mb-0">
+            <a href="<?php echo $this->escape(EventHelper::calendarUrl($itemId, ['filter_reset' => 1])); ?>" rel="nofollow">
                 <?php echo Text::_('COM_M365CALENDAR_FILTER_RESET'); ?>
             </a>
-        </div>
-    </div>
+        </p>
+    <?php endif; ?>
 </form>

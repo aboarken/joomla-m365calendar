@@ -14,6 +14,9 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
   wide enough (about 740 px); on narrower layouts and phones they wrap.
 - **List / Month** is now a "View" field in the filter box. The separate
   List / Month buttons are only shown when the filter box is hidden.
+- **Filter box without buttons**: a field is applied as soon as it changes
+  (Enter applies a text field at once). A "Clear filters" link appears only
+  while a filter is set. Without JavaScript a Filter button is shown.
 - **Event list**: the type of event ("All day") is shown at the right of
   each event, above the button.
 - **Event list**: the "Add to my calendar" button is at the right of each

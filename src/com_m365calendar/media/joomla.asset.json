@@ -11,7 +11,7 @@
       "uri": "com_m365calendar/site.min.css"
     },
     {
-      "name": "m365calendar.accent",
+      "name": "m365calendar.page",
       "type": "script",
       "uri": "com_m365calendar/site.min.js",
       "attributes": {
