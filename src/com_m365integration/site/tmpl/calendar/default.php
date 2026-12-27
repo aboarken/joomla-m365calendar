@@ -68,13 +68,14 @@ $showToggle    = (int) $this->params->get('show_view_toggle', 1) === 1 && !$show
                 'visitor'    => $this->visitor,
                 'calendars'  => $this->calendarOptions,
                 'categories' => $this->categoryOptions,
-                'sort'       => (string) $this->state->get('list.sort'),
                 'itemId'     => $this->itemId,
                 'mode'       => $this->mode,
                 'month'       => (string) $this->state->get('display.month'),
                 'filterMonth' => (int) $this->state->get('filter.month'),
                 'filterYear'  => (int) $this->state->get('filter.year'),
                 'years'       => $this->yearOptions,
+                // The list shows another period than the one it opens on.
+                'periodChanged' => (bool) $this->state->get('filter.period_changed'),
             ],
             null,
             $layoutOptions

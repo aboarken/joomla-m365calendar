@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Layout\LayoutHelper;
 use Joomla\Component\M365integration\Site\Helper\EventHelper;
 
 /**
@@ -28,28 +29,22 @@ $grid      = $this->month;
 $detail    = (int) $this->params->get('show_detail_page', 1) === 1;
 $dayNames  = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 $dayShort  = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-$monthName = HTMLHelper::_('date', $grid['first'], 'F Y', 'UTC');
 $timeFmt   = Text::_('COM_M365INTEGRATION_TIME_FORMAT');
 ?>
 <div class="m365integration-month">
-    <div class="d-flex align-items-center justify-content-between mb-2">
-        <a class="btn btn-outline-secondary btn-sm" href="<?php echo $this->escape(EventHelper::calendarUrl($this->itemId, ['mode' => 'month', 'month' => $grid['prev']])); ?>">
-            <span aria-hidden="true">&lsaquo;</span>
-            <span><?php echo Text::_('COM_M365INTEGRATION_MONTH_PREVIOUS'); ?></span>
-        </a>
-        <h2 class="h4 mb-0" id="m365integration-month-title-<?php echo $this->itemId; ?>"><?php echo $this->escape($monthName); ?></h2>
-        <a class="btn btn-outline-secondary btn-sm" href="<?php echo $this->escape(EventHelper::calendarUrl($this->itemId, ['mode' => 'month', 'month' => $grid['next']])); ?>">
-            <span><?php echo Text::_('COM_M365INTEGRATION_MONTH_NEXT'); ?></span>
-            <span aria-hidden="true">&rsaquo;</span>
-        </a>
-    </div>
+    <?php echo LayoutHelper::render(
+        'm365integration.period_nav',
+        ['period' => $this->period, 'itemId' => $this->itemId, 'mode' => 'month'],
+        null,
+        ['component' => 'com_m365integration']
+    ); ?>
 
     <?php if (\count($this->items) >= \Joomla\Component\M365integration\Site\Model\CalendarModel::MONTH_LIMIT) : ?>
         <div class="alert alert-warning" role="status"><?php echo Text::_('COM_M365INTEGRATION_MONTH_TRUNCATED'); ?></div>
     <?php endif; ?>
 
     <div class="table-responsive">
-        <table class="table table-bordered m365integration-month-grid" aria-labelledby="m365integration-month-title-<?php echo $this->itemId; ?>">
+        <table class="table table-bordered m365integration-month-grid" aria-labelledby="m365integration-period-title-<?php echo $this->itemId; ?>">
             <thead>
                 <tr>
                     <?php foreach ($grid['weekdays'] as $weekday) : ?>

@@ -494,6 +494,19 @@ $long = (object) [
 ];
 $db->insertObject('#__m365integration_events', $long);
 
+// One all-day event in the middle of last month, this month and next month: the list opens on this month.
+$middle = new DateTimeImmutable('first day of this month 00:00:00', new DateTimeZone('UTC'));
+
+foreach (['Last month event' => '-1 month', 'This month event' => '+0 month', 'Next month event' => '+1 month'] as $subject => $shift) {
+    $start = $middle->modify($shift)->modify('+14 days');
+    $row   = (object) [
+        'calendar_id' => $ids['board'], 'graph_id' => md5($subject), 'uid_hash' => hash('sha256', $subject), 'subject' => $subject,
+        'location' => '', 'start_utc' => $start->format('Y-m-d H:i:s'), 'end_utc' => $start->modify('+1 day')->format('Y-m-d H:i:s'), 'all_day' => 1,
+        'show_as' => '', 'categories' => '[]', 'web_link' => '', 'synced_utc' => gmdate('Y-m-d H:i:s'),
+    ];
+    $db->insertObject('#__m365integration_events', $row);
+}
+
 $componentId = (int) $scalar('SELECT ' . $db->quoteName('extension_id') . ' FROM ' . $db->quoteName('#__extensions') . ' WHERE ' . $db->quoteName('element') . ' = ' . $db->quote('com_m365integration'));
 
 // smoke-staff is a "Registered" page: its personal feed must still work for calendar apps, which send no login.

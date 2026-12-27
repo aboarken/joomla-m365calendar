@@ -33,6 +33,17 @@
                 <option value="1">JSHOW</option>
             </field>
             <field
+                name="list_period"
+                type="list"
+                label="COM_M365INTEGRATION_MENU_LIST_PERIOD_LABEL"
+                description="COM_M365INTEGRATION_MENU_LIST_PERIOD_DESC"
+                default="month"
+                validate="options"
+            >
+                <option value="month">COM_M365INTEGRATION_MENU_LIST_PERIOD_MONTH</option>
+                <option value="all">COM_M365INTEGRATION_MENU_LIST_PERIOD_ALL</option>
+            </field>
+            <field
                 name="events_per_page"
                 type="number"
                 label="COM_M365INTEGRATION_MENU_EVENTS_PER_PAGE_LABEL"
@@ -231,10 +242,6 @@
                 <option value="1">JSHOW</option>
             </field>
             <field name="filter_show_time" type="radio" label="COM_M365INTEGRATION_MENU_FILTER_SHOW_TIME_LABEL" layout="joomla.form.field.radio.switcher" default="1" filter="integer" showon="show_filter_bar:1">
-                <option value="0">JHIDE</option>
-                <option value="1">JSHOW</option>
-            </field>
-            <field name="filter_show_sort" type="radio" label="COM_M365INTEGRATION_MENU_FILTER_SHOW_SORT_LABEL" layout="joomla.form.field.radio.switcher" default="0" filter="integer" showon="show_filter_bar:1">
                 <option value="0">JHIDE</option>
                 <option value="1">JSHOW</option>
             </field>
