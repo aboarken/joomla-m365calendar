@@ -1,4 +1,4 @@
-# Joomla Microsoft 365 Calendar (`pkg_m365calendar`)
+# Joomla Microsoft 365 Integration (`pkg_m365integration`)
 
 Shows Microsoft 365 (Exchange Online) calendar events on a Joomla 5 or 6 site through **one menu item type, "Calendar"**, with list and month views, fixed filters per menu item, visitor filters, event pages, calendar subscription feeds and "Add to my calendar" links.
 
@@ -7,8 +7,8 @@ Events are copied **read-only** from Microsoft Graph into local tables by a sche
 | Extension | Type | What it does |
 |---|---|---|
 | `lib_m365graph` | Library (`M365Graph\`) | Entra authentication (certificate client assertion or client secret), token request, Graph HTTP client (paging, `Retry-After`, error mapping). No settings of its own. |
-| `com_m365calendar` | Component (`Joomla\Component\M365calendar`) | Connection options, calendars, events, feed links, the `SyncService`, the "Calendar" menu item, router, feeds. |
-| `plg_task_m365calendarsync` | Task plugin | The "Sync Microsoft 365 calendars" task routine (`m365calendar.sync`). It only calls the component's `SyncService`. |
+| `com_m365integration` | Component (`Joomla\Component\M365integration`) | Connection options, calendars, events, feed links, the `SyncService`, the "Calendar" menu item, router, feeds. |
+| `plg_task_m365integrationsync` | Task plugin | The "Sync Microsoft 365 calendars" task routine (`m365integration.sync`). It only calls the component's `SyncService`. |
 
 ---
 
@@ -46,19 +46,33 @@ No third-party Composer packages are shipped.
 
 ## Installing
 
-1. Build the package (see [Development](#development)) or download `pkg_m365calendar-x.y.z.zip` from the releases.
+1. Build the package (see [Development](#development)) or download `pkg_m365integration-x.y.z.zip` from the releases.
 2. **System → Install → Extensions**, upload the zip.
 
-The package installs the library, the component and the task plugin, in that order, and enables the task plugin. Updates are offered through Joomla's update system (update server: `updates/pkg_m365calendar.xml`).
+The package installs the library, the component and the task plugin, in that order, and enables the task plugin. Updates are offered through Joomla's update system (update server: `updates/pkg_m365integration.xml`).
 
-**Uninstalling** the package (System → Manage → Extensions → *Microsoft 365 Calendar* package → Uninstall) removes all three extensions, all `#__m365calendar_*` tables (calendars, events, sync status, feed tokens), the extension's scheduled tasks and its action-log registration. The child extensions cannot be uninstalled on their own.
+### Upgrading from "Microsoft 365 Calendar" (`pkg_m365calendar`)
+
+Up to version 0.2.3 this extension was called *Microsoft 365 Calendar* (`pkg_m365calendar`, `com_m365calendar`, `plg_task_m365calendarsync`). Installing *Microsoft 365 Integration* on a site that has the old package migrates it; Joomla's update screen offers the new package as the update of the old one, so the normal update does it.
+
+Taken over: calendars, events and their categories, sync state, personal feed links, the options (the stored client secret stays valid), the permissions, the Calendar menu items (same ID, alias and settings, so pages keep their addresses) and the scheduled tasks. The old component, plugin and package are then removed; the library `lib_m365graph` is shared and stays.
+
+The data is copied in one database transaction. If that fails, nothing is changed and the old extension keeps working; install the package again to retry.
+
+Check by hand afterwards:
+
+- **Template overrides** in `templates/<template>/html/com_m365calendar/` must be moved to `html/com_m365integration/`, and layout overrides from `html/layouts/com_m365calendar/m365calendar/` to `html/layouts/com_m365integration/m365integration/`. CSS classes changed from `m365calendar-…` to `m365integration-…`, and the CSS variables from `--m365calendar-…` to `--m365integration-…`.
+- **Addresses that contain the component's name** stop working: `index.php?option=com_m365calendar…` (sites without search-engine-friendly URLs, and feed links copied in that form). Addresses built from a menu item's alias are unchanged.
+- The permission "Sync" is now `m365integration.sync`, and the scheduled task routine `m365integration.sync`.
+
+**Uninstalling** the package (System → Manage → Extensions → *Microsoft 365 Integration* package → Uninstall) removes all three extensions, all `#__m365integration_*` tables (calendars, events, sync status, feed tokens), the extension's scheduled tasks and its action-log registration. The child extensions cannot be uninstalled on their own.
 
 ## Microsoft Entra setup (separate app registration)
 
 > **This extension needs its OWN Entra app registration and its own certificate (or client secret).** Do not reuse an app registration, certificate or secret of any other extension, script or service. That way you can see, scope, rotate and revoke this extension's access on its own.
 
 1. Entra admin center → **Identity → Applications → App registrations → New registration**.
-   - Name: e.g. `Joomla – Microsoft 365 Calendar (www.example.org)`
+   - Name: e.g. `Joomla – Microsoft 365 Integration (www.example.org)`
    - Supported account types: *Accounts in this organizational directory only*
    - Redirect URI: none (app-only, client credentials flow)
 2. Note the **Application (client) ID** and **Directory (tenant) ID** (Overview page).
@@ -74,16 +88,16 @@ The package installs the library, the component and the task plugin, in that ord
 `bin/generate-cert.sh` is part of the source repository only and is never installed on the site. It creates a 3072-bit RSA key and a self-signed certificate with `openssl`:
 
 ```bash
-bin/generate-cert.sh /secure/place/m365calendar-cert 730
+bin/generate-cert.sh /secure/place/m365integration-cert 730
 ```
 
 It writes:
 
 | File | Use |
 |---|---|
-| `m365calendar.key` | Private key (PEM, mode 600). Store it **outside the Joomla folder**, readable only by the web server user. |
-| `m365calendar.pem` | Certificate (PEM). Put its path in *Certificate path*. |
-| `m365calendar.cer` | Certificate (DER). Upload it to Entra. |
+| `m365integration.key` | Private key (PEM, mode 600). Store it **outside the Joomla folder**, readable only by the web server user. |
+| `m365integration.pem` | Certificate (PEM). Put its path in *Certificate path*. |
+| `m365integration.cer` | Certificate (DER). Upload it to Entra. |
 
 and prints the SHA-256 thumbprint (plus SHA-1 as shown in Entra, and the `x5t#S256` value used in the JWT header). Copy the key and certificate to the server, for example:
 
@@ -92,7 +106,7 @@ sudo install -d -m 750 -o root -g www-data /etc/joomla-m365calendar
 ```
 
 ```bash
-sudo install -m 640 -o root -g www-data m365calendar.key m365calendar.pem /etc/joomla-m365calendar/
+sudo install -m 640 -o root -g www-data m365integration.key m365integration.pem /etc/joomla-m365calendar/
 ```
 
 Only the **file paths** are stored in Joomla. The extension refuses files that do not exist, cannot be read, or are **inside `JPATH_ROOT`**. Renew the certificate before it expires: upload the new `.cer`, change the paths, then delete the old certificate in Entra.
@@ -255,7 +269,7 @@ Still denied with `InScope` = `True`?
 
 ## Configure the component
 
-**Components → Microsoft 365 Calendar → Options**
+**Components → Microsoft 365 Integration → Options**
 
 | Tab | Settings |
 |---|---|
@@ -263,11 +277,11 @@ Still denied with `InScope` = `True`?
 | **Sync** | Days back (default 30, up to 3650 = about 10 years), days ahead (default 365, up to 1095). Events outside this window are not on the site; raise "Days back" to show older events, time zone sent to Graph (`Prefer: outlook.timezone`), lock expiry. |
 | **Display** | Events per page, date format, first day of the week, show location / categories / calendar name. |
 | **Frontend Assets** | Bootstrap and jQuery, see [below](#bootstrap-and-jquery). |
-| **Permissions** | `core.admin`, `core.options`, `core.manage`, `core.create`, `core.edit`, `core.edit.state`, `core.delete` and **`m365calendar.sync`** (Sync now / Test connection). |
+| **Permissions** | `core.admin`, `core.options`, `core.manage`, `core.create`, `core.edit`, `core.edit.state`, `core.delete` and **`m365integration.sync`** (Sync now / Test connection). |
 
-**Calendars** (Components → Microsoft 365 Calendar → Calendars): title, mailbox (validated e-mail address), calendar ID (optional; empty = the mailbox's default calendar), colour, **Allow in feeds** (off by default), published state, access level. Each calendar is synced separately. Batch can change the access level. Create/edit/delete/publish actions and Options changes are recorded in **Users → User Actions Log**. The installer ticks *Microsoft 365 Calendar* under **User Actions Log → Options → Events To Log** so this works out of the box; untick it there to stop logging calendar changes.
+**Calendars** (Components → Microsoft 365 Integration → Calendars): title, mailbox (validated e-mail address), calendar ID (optional; empty = the mailbox's default calendar), colour, **Allow in feeds** (off by default), published state, access level. Each calendar is synced separately. Batch can change the access level. Create/edit/delete/publish actions and Options changes are recorded in **Users → User Actions Log**. The installer ticks *Microsoft 365 Integration* under **User Actions Log → Options → Events To Log** so this works out of the box; untick it there to stop logging calendar changes.
 
-**Events**: read-only list of synced events (search, calendar, category, upcoming/past, all-day/timed filters) with the last sync time and status per calendar, and the **Sync now** and **Test connection** buttons (POST with CSRF token, `m365calendar.sync` permission, logged in the User Actions Log).
+**Events**: read-only list of synced events (search, calendar, category, upcoming/past, all-day/timed filters) with the last sync time and status per calendar, and the **Sync now** and **Test connection** buttons (POST with CSRF token, `m365integration.sync` permission, logged in the User Actions Log).
 
 **Feed Links**: users who created a personal subscription link (no token data is shown). Select users and click **Revoke** to invalidate their links.
 
@@ -287,12 +301,12 @@ Still denied with `InScope` = `True`?
 
 How a sync works:
 
-- A lock row (row `calendar_id = 0` in `#__m365calendar_sync`, with expiry) makes sure only one sync runs at a time, whether started by the scheduler or by an admin.
+- A lock row (row `calendar_id = 0` in `#__m365integration_sync`, with expiry) makes sure only one sync runs at a time, whether started by the scheduler or by an admin.
 - For each published calendar: `GET /v1.0/users/{mailbox}/calendarView` (default calendar) or `/users/{mailbox}/calendars/{id}/calendarView`, with `startDateTime`/`endDateTime` from the sync window, `$select=id,subject,start,end,isAllDay,location,categories,sensitivity,showAs,isCancelled,webLink,lastModifiedDateTime`, `Prefer: outlook.timezone="…"`, following `@odata.nextLink`. Mailbox and calendar ID are URL-encoded.
 - Body, attendees and organizer are never requested or stored. Events with a sensitivity other than `normal` and cancelled events are skipped.
 - Dates are stored in UTC (all-day events as dates) and shown in the visitor's time zone (or the site's).
 - Rows are upserted by Graph event ID + calendar ID; events that are no longer in the window are deleted.
-- HTTP 429/503/504: `Retry-After` is honoured (max. 60 s per wait, 3 retries). On failure, the existing data of that calendar is kept, the status is written to `#__m365calendar_sync`, and the error (status code and request-id only) is logged to `administrator/logs/com_m365calendar.php` (categories `com_m365calendar.sync` and `com_m365calendar.feed`).
+- HTTP 429/503/504: `Retry-After` is honoured (max. 60 s per wait, 3 retries). On failure, the existing data of that calendar is kept, the status is written to `#__m365integration_sync`, and the error (status code and request-id only) is logged to `administrator/logs/com_m365integration.php` (categories `com_m365integration.sync` and `com_m365integration.feed`).
 - The access token only lives in memory during the run. It is never stored, logged or sent to the browser.
 
 ### When access is withdrawn or a sync keeps failing
@@ -306,11 +320,11 @@ A failed sync keeps the events already stored. That is what you want for a short
 Events that were marked Private or cancelled in Outlook in the meantime also stay visible until a sync succeeds. Two ways to deal with it:
 
 - **Options → Sync → "Hide calendars not synced for (hours)"**: a calendar whose last successful sync is older than this is hidden from pages and feeds, and reappears after the next successful sync. Use a few times your sync interval, for example 48. The default is 0 (never hide), which is the behaviour of earlier versions.
-- To take a calendar offline at once, **unpublish** it (Components → Microsoft 365 Calendar → Calendars).
+- To take a calendar offline at once, **unpublish** it (Components → Microsoft 365 Integration → Calendars).
 
 ## Calendar menu items
 
-Create menu items of type **Microsoft 365 Calendar → Calendar**, as many as needed (e.g. *All Events*, *Board Meetings*, *Training*). All settings are in the **Options** tab, in four groups:
+Create menu items of type **Microsoft 365 Integration → Calendar**, as many as needed (e.g. *All Events*, *Board Meetings*, *Training*). All settings are in the **Options** tab, in four groups:
 
 - **Display**: list or month (with a list/month toggle on the page), events per page, sort order, event detail page on/off, link to Outlook on the web, structured data (JSON-LD, on by default).
 - **Preset filters** (fixed for the menu item; visitors cannot change them): calendars, categories, location contains, keyword in subject, upcoming/past/all, next/last N days or fixed dates, all-day/timed.
@@ -332,8 +346,8 @@ Each Calendar menu item can offer a feed at **`/{menu-alias}/feed.ics`** (also o
 
 Personal links:
 
-- If the menu item itself is not visible to guests (for example access level *Registered*), the personal link has the form `…/index.php?option=com_m365calendar&task=feed.serve&format=ics&calendar=<menu item ID>&token=…`. Calendar apps send no login, and Joomla refuses every address below such a page before the extension runs. The site's home page must be visible to guests for these links to work. A **public** link is only offered on pages that guests can see.
-- The token is 32 random bytes, generated when the user clicks **Create my personal link**. It is shown **once** (copy button included) and only its SHA-256 hash is stored in `#__m365calendar_feed_tokens`. Lookups use the hash and `hash_equals()`.
+- If the menu item itself is not visible to guests (for example access level *Registered*), the personal link has the form `…/index.php?option=com_m365integration&task=feed.serve&format=ics&calendar=<menu item ID>&token=…`. Calendar apps send no login, and Joomla refuses every address below such a page before the extension runs. The site's home page must be visible to guests for these links to work. A **public** link is only offered on pages that guests can see.
+- The token is 32 random bytes, generated when the user clicks **Create my personal link**. It is shown **once** (copy button included) and only its SHA-256 hash is stored in `#__m365integration_feed_tokens`. Lookups use the hash and `hash_equals()`.
 - **Reset link** (POST with CSRF token) replaces the token; the old link stops working at once. One token per user covers all Calendar pages.
 - The token works **only** for feeds: it never logs anyone in. Feeds answer 404 for unknown tokens, blocked or deleted users, and when subscriptions are off.
 - Admins revoke links in **Feed Links**. Tokens of deleted users are removed at the next sync (and immediately when such a token is used).
@@ -359,14 +373,14 @@ For changes that must show up immediately, use the "Add to my calendar" button o
 
 ## Bootstrap and jQuery
 
-The extension never bundles, copies or loads Bootstrap or jQuery from a CDN. Its markup uses standard Bootstrap 5 classes (`card`, `form-control`, `form-select`, `btn`, `badge`, `pagination`, `table`, `visually-hidden`, grid) so it takes the template's look; its own CSS is small (month grid, calendar colours) and scoped under `.m365calendar`.
+The extension never bundles, copies or loads Bootstrap or jQuery from a CDN. Its markup uses standard Bootstrap 5 classes (`card`, `form-control`, `form-select`, `btn`, `badge`, `pagination`, `table`, `visually-hidden`, grid) so it takes the template's look; its own CSS is small (month grid, calendar colours) and scoped under `.m365integration`.
 
 Options → Frontend Assets:
 
 - **Bootstrap**: *Use template* (default, load nothing), *Joomla core* (`$wa->useStyle('bootstrap.css')`; no Bootstrap JavaScript is needed because menus use native `<details>`), *None*.
 - **jQuery**: *Use template* (default) or *Joomla core* (loads Joomla's `jquery` + `jquery-noconflict` assets, only useful for template overrides that need jQuery). The extension's own script is vanilla JavaScript.
 
-All assets are registered in `media/com_m365calendar/joomla.asset.json` (`m365calendar.site`, `m365calendar.subscribe`) and loaded only on this component's pages through the Web Asset Manager. Scripts are ES modules with `defer`; there are no inline scripts or event handlers (configuration via `addScriptOptions()`, strings via `Text::script()`), so the pages work with a strict Content Security Policy. Calendar colours and JSON-LD are added through the Web Asset Manager as inline style / `application/ld+json` blocks, which Joomla's CSP plugin can give a nonce.
+All assets are registered in `media/com_m365integration/joomla.asset.json` (`m365integration.site`, `m365integration.subscribe`) and loaded only on this component's pages through the Web Asset Manager. Scripts are ES modules with `defer`; there are no inline scripts or event handlers (configuration via `addScriptOptions()`, strings via `Text::script()`), so the pages work with a strict Content Security Policy. Calendar colours and JSON-LD are added through the Web Asset Manager as inline style / `application/ld+json` blocks, which Joomla's CSP plugin can give a nonce.
 
 ## Template overrides
 
@@ -374,10 +388,10 @@ Copy files to your template and edit them there:
 
 | Original | Override |
 |---|---|
-| `components/com_m365calendar/tmpl/calendar/default.php` (+ `default_list.php`, `default_month.php`) | `templates/YOUR_TEMPLATE/html/com_m365calendar/calendar/…` |
-| `components/com_m365calendar/tmpl/event/default.php` | `templates/YOUR_TEMPLATE/html/com_m365calendar/event/default.php` |
-| `components/com_m365calendar/layouts/m365calendar/event_card.php` | `templates/YOUR_TEMPLATE/html/layouts/com_m365calendar/m365calendar/event_card.php` |
-| `…/layouts/m365calendar/filter_bar.php`, `add_to_calendar.php`, `subscribe.php` | `templates/YOUR_TEMPLATE/html/layouts/com_m365calendar/m365calendar/…` |
+| `components/com_m365integration/tmpl/calendar/default.php` (+ `default_list.php`, `default_month.php`) | `templates/YOUR_TEMPLATE/html/com_m365integration/calendar/…` |
+| `components/com_m365integration/tmpl/event/default.php` | `templates/YOUR_TEMPLATE/html/com_m365integration/event/default.php` |
+| `components/com_m365integration/layouts/m365integration/event_card.php` | `templates/YOUR_TEMPLATE/html/layouts/com_m365integration/m365integration/event_card.php` |
+| `…/layouts/m365integration/filter_bar.php`, `add_to_calendar.php`, `subscribe.php` | `templates/YOUR_TEMPLATE/html/layouts/com_m365integration/m365integration/…` |
 
 (Or use System → Site Templates → *your template* → Create Overrides.) Keep `$this->escape()` on every value: event data is untrusted, anyone can send an invitation to a synced mailbox.
 
@@ -417,19 +431,19 @@ Only these event fields are stored: subject, start, end, all-day flag, location 
 | Feed returns 404 | Subscription off for the menu item, token reset or revoked, user blocked, or the menu item's access level excludes the user/guests. |
 | Feed is empty | No calendar has *Allow in feeds* on, or (public link) none of them has a guest access level. |
 | `/feed.ics` gives 404 with SEF off | Use the link shown in the Subscribe panel; it works with and without URL rewriting. |
-| Calendar changes are missing from the User Actions Log | Tick *Microsoft 365 Calendar* in Users → User Actions Log → Options → Events To Log. |
+| Calendar changes are missing from the User Actions Log | Tick *Microsoft 365 Integration* in Users → User Actions Log → Options → Events To Log. |
 | "Sync now" times out with many calendars | Use the scheduled task from server cron; the command line has no web request time limit. |
-| Logs | `administrator/logs/com_m365calendar.php` and System → Scheduled Tasks (task log). |
+| Logs | `administrator/logs/com_m365integration.php` and System → Scheduled Tasks (task log). |
 
 ## Development
 
 ```text
 bin/generate-cert.sh          key pair for Entra (not installed)
-build/build.php               builds dist/pkg_m365calendar-<version>.zip
+build/build.php               builds dist/pkg_m365integration-<version>.zip
 src/pkg/                      package manifest, install script, language
 src/lib_m365graph/            library
-src/com_m365calendar/         component (administrator/, site/, media/)
-src/plg_task_m365calendarsync task plugin
+src/com_m365integration/         component (administrator/, site/, media/)
+src/plg_task_m365integrationsync task plugin
 tests/Unit/                   PHPUnit tests (no Joomla needed)
 tests/Integration/            installs Joomla + the package and tests them on a real database
 updates/                      update server XML
@@ -473,7 +487,7 @@ Build the installable package:
 php build/build.php
 ```
 
-The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365calendar-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365calendar.xml`). `php build/build.php --version=0.2.3` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
+The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365integration-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365integration.xml`). `php build/build.php --version=0.3.0` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
 
 Versioning follows SemVer; every release adds an entry to `CHANGELOG.md` and, when the schema changes, `sql/updates/mysql/<version>.sql` and `sql/updates/postgresql/<version>.sql`.
 

@@ -18,7 +18,7 @@
 #
 # The database must be empty; it is filled with a disposable Joomla site.
 #
-# Copyright (C) 2026 M365 Calendar contributors
+# Copyright (C) 2026 M365 Integration contributors
 # License GNU General Public License version 2 or later; see LICENSE.txt
 
 set -euo pipefail
@@ -33,7 +33,7 @@ DB_NAME="${DB_NAME:-joomla_it}"
 PORT="${PORT:-8089}"
 ALLOW_CORE_NOTICES="${ALLOW_CORE_NOTICES:-0}"
 # Paths of this extension inside a Joomla site.
-OWN_FILES='com_m365calendar|m365graph|m365calendarsync|pkg_m365calendar'
+OWN_FILES='com_m365integration|m365graph|m365integrationsync|pkg_m365integration|m365calendar'
 WORKDIR="${WORKDIR:-$(mktemp -d)}"
 SITE="$WORKDIR/site"
 BASE="http://127.0.0.1:$PORT"
@@ -48,11 +48,11 @@ ok() { echo "  ok  $*"; }
 # --- Package ---------------------------------------------------------------
 if [ -z "${PACKAGE_ZIP:-}" ]; then
   php "$ROOT/build/build.php" > /dev/null
-  VERSION="$(php -r 'echo (string) simplexml_load_file($argv[1])->version;' "$ROOT/src/pkg/pkg_m365calendar.xml")"
-  PACKAGE_ZIP="$ROOT/dist/pkg_m365calendar-$VERSION.zip"
+  VERSION="$(php -r 'echo (string) simplexml_load_file($argv[1])->version;' "$ROOT/src/pkg/pkg_m365integration.xml")"
+  PACKAGE_ZIP="$ROOT/dist/pkg_m365integration-$VERSION.zip"
 fi
 # Joomla unpacks next to the zip, so install from a copy in the work dir.
-cp "$PACKAGE_ZIP" "$WORKDIR/pkg_m365calendar.zip"
+cp "$PACKAGE_ZIP" "$WORKDIR/pkg_m365integration.zip"
 
 # --- Joomla ----------------------------------------------------------------
 if [ -z "${JOOMLA_ZIP:-}" ]; then
@@ -85,14 +85,24 @@ if [ -n "${UPGRADE_FROM_ZIP:-}" ]; then
   "${CLI[@]}" extension:install --path="$WORKDIR/pkg_old.zip" > "$WORKDIR/ext-old.log" 2>&1 || { cat "$WORKDIR/ext-old.log"; fail "installation of the older package"; }
   grep -q "installed successfully" "$WORKDIR/ext-old.log" || { cat "$WORKDIR/ext-old.log"; fail "installation of the older package"; }
   ok "older package installed first ($(basename "$UPGRADE_FROM_ZIP"))"
+
+  # Up to 0.2.3 the extension was called pkg_m365calendar: give it data to migrate.
+  if [ -d "$SITE/administrator/components/com_m365calendar" ]; then
+    php "$ROOT/tests/Integration/seed_legacy.php" "$SITE" || fail "filling the old extension with data"
+    LEGACY=1
+  fi
 fi
 
-"${CLI[@]}" extension:install --path="$WORKDIR/pkg_m365calendar.zip" > "$WORKDIR/ext-install.log" 2>&1 || { cat "$WORKDIR/ext-install.log"; fail "package installation"; }
+"${CLI[@]}" extension:install --path="$WORKDIR/pkg_m365integration.zip" > "$WORKDIR/ext-install.log" 2>&1 || { cat "$WORKDIR/ext-install.log"; fail "package installation"; }
 grep -q "installed successfully" "$WORKDIR/ext-install.log" || { cat "$WORKDIR/ext-install.log"; fail "package installation"; }
 ok "package installed by Joomla's installer"
 
+if [ "${LEGACY:-0}" = 1 ]; then
+  php -d error_reporting=-1 -d display_errors=1 "$ROOT/tests/Integration/migrated.php" "$SITE" || fail "migration from pkg_m365calendar"
+fi
+
 # Installing the same package again is the update path.
-"${CLI[@]}" extension:install --path="$WORKDIR/pkg_m365calendar.zip" > "$WORKDIR/ext-update.log" 2>&1 || { cat "$WORKDIR/ext-update.log"; fail "package update"; }
+"${CLI[@]}" extension:install --path="$WORKDIR/pkg_m365integration.zip" > "$WORKDIR/ext-update.log" 2>&1 || { cat "$WORKDIR/ext-update.log"; fail "package update"; }
 grep -q "installed successfully" "$WORKDIR/ext-update.log" || { cat "$WORKDIR/ext-update.log"; fail "package update"; }
 ok "package installed again (update path)"
 
@@ -116,6 +126,12 @@ has() { grep -qaF -- "$1" "$WORKDIR/body" || fail "$2"; ok "$2"; }
 hasnt() { if grep -qaF -- "$1" "$WORKDIR/body"; then fail "$2"; fi; ok "$2"; }
 noerrors() { if grep -qE '(Fatal error|Warning|Notice|Deprecated)</b>:|Uncaught|An error has occurred' "$WORKDIR/body"; then fail "PHP error on $1"; fi; }
 
+if [ "${LEGACY:-0}" = 1 ]; then
+  expect 200 "migrated menu item still opens at its old address" "$BASE/index.php/legacy-events"
+  noerrors "migrated calendar page"
+  has 'm365integration-filters' "migrated page is rendered by the new component"
+fi
+
 expect 200 "calendar page" "$BASE/index.php/smoke-events"
 noerrors "calendar page"
 has "Board meeting; budget, Q4 (moved)" "list shows a synced event"
@@ -124,13 +140,13 @@ hasnt "<script>alert(1)</script>" "hostile subject is not output raw"
 hasnt "Staff only event" "guest does not see the Registered calendar"
 has 'name="mode"' "List / Month is a field of the filter box"
 hasnt 'name="filter_type"' "the Type filter is gone"
-has 'data-m365calendar-autosubmit' "filter fields are applied on change (no buttons)"
-has 'com_m365calendar/js/site' "page script loaded through the asset manager"
-hasnt 'm365calendar-filter-clear' "no \"Clear filters\" link while no filter is set"
+has 'data-m365integration-autosubmit' "filter fields are applied on change (no buttons)"
+has 'com_m365integration/js/site' "page script loaded through the asset manager"
+hasnt 'm365integration-filter-clear' "no \"Clear filters\" link while no filter is set"
 hasnt 'btn-group' "no separate List / Month buttons when the filter box is shown"
 has 'rel="canonical"' "canonical link"
 has 'application/ld+json' "structured data"
-has 'media/com_m365calendar/css/site' "component stylesheet loaded through the asset manager"
+has 'media/com_m365integration/css/site' "component stylesheet loaded through the asset manager"
 hasnt '&amp;amp;' "URLs are escaped exactly once"
 
 EVENT_URL="$(grep -oE 'href="[^"]*smoke-events/[0-9]+"' "$WORKDIR/body" | head -1 | cut -d'"' -f2)"
@@ -138,10 +154,13 @@ EVENT_URL="$(grep -oE 'href="[^"]*smoke-events/[0-9]+"' "$WORKDIR/body" | head -
 expect 200 "event page" "$BASE$EVENT_URL"
 noerrors "event page"
 expect 404 "unknown event" "$BASE/index.php/smoke-events/99999999"
+expect 200 "second calendar menu item" "$BASE/index.php/smoke-personal"
+has 'href="/index.php/smoke-personal/' "event links stay on their own menu item"
+hasnt 'href="/index.php/smoke-events/' "event links do not jump to another calendar menu item"
 
 expect 200 "month view" "$BASE/index.php/smoke-events?mode=month"
 noerrors "month view"
-has "m365calendar-month-grid" "month grid rendered"
+has "m365integration-month-grid" "month grid rendered"
 expect 200 "month view, five months into a six-month event" "$BASE/index.php/smoke-events?mode=month&month=2031-05"
 noerrors "month view of a long event"
 has "Long term event" "an event that started months earlier is on the grid"
@@ -150,7 +169,7 @@ noerrors "page with array filters"
 has "Board meeting; budget" "array filters count as empty"
 expect 200 "search filter" "$BASE/index.php/smoke-events?mode=list&filter_search=budget"
 has "Board meeting; budget" "filter finds the event"
-has 'm365calendar-filter-clear' "\"Clear filters\" link shown while a filter is set"
+has 'm365integration-filter-clear' "\"Clear filters\" link shown while a filter is set"
 hasnt "Holiday" "filter excludes the others"
 
 expect 200 "public feed" "$BASE/index.php/smoke-events/feed.ics"
@@ -167,28 +186,31 @@ expect 304 "conditional feed request" -H "If-None-Match: $ETAG" "$BASE/index.php
 expect 404 "personal feed without a token" "$BASE/index.php/smoke-personal/feed.ics"
 expect 404 "personal feed with an unknown token" "$BASE/index.php/smoke-personal/feed.ics?token=$(printf 'a%.0s' $(seq 1 64))"
 # Pages exist only under a Calendar menu item: no other task may render them without one (and so without its preset filters).
-expect 404 "calendar page through the feed controller" "$BASE/index.php?option=com_m365calendar&task=feed.display&view=calendar"
+expect 404 "calendar page through the feed controller" "$BASE/index.php?option=com_m365integration&task=feed.display&view=calendar"
 hasnt "Board meeting" "no events are listed there"
-expect 404 "calendar page through an unknown feed task" "$BASE/index.php?option=com_m365calendar&task=feed.anything&view=calendar"
+expect 404 "calendar page through an unknown feed task" "$BASE/index.php?option=com_m365integration&task=feed.anything&view=calendar"
 # A "Registered" page: calendar apps send only the token, never a login.
 TOKEN="$(cat "$WORKDIR/personal-token.txt")"
 expect 200 "page with the personal link's menu item is reachable" "$BASE/index.php/smoke-personal"
 STAFF_ID="$(cat "$WORKDIR/staff-menu-id.txt")"
 [ -n "$STAFF_ID" ] || fail "menu item smoke-staff not found"
-expect 200 "personal feed of a Registered page with a valid token" "$BASE/index.php?option=com_m365calendar&task=feed.serve&format=ics&calendar=$STAFF_ID&token=$TOKEN"
+expect 200 "personal feed of a Registered page with a valid token" "$BASE/index.php?option=com_m365integration&task=feed.serve&format=ics&calendar=$STAFF_ID&token=$TOKEN"
 has "BEGIN:VCALENDAR" "it is an iCalendar file"
 has "Staff only event" "it contains the Registered calendar"
-expect 404 "the same feed with a wrong token" "$BASE/index.php?option=com_m365calendar&task=feed.serve&format=ics&calendar=$STAFF_ID&token=$(printf 'b%.0s' $(seq 1 64))"
-expect 404 "the same feed with the token sent as an array" -g "$BASE/index.php?option=com_m365calendar&task=feed.serve&format=ics&calendar=$STAFF_ID&token[]=$TOKEN"
-expect 404 "the same feed without a token" "$BASE/index.php?option=com_m365calendar&task=feed.serve&format=ics&calendar=$STAFF_ID"
+expect 404 "the same feed with a wrong token" "$BASE/index.php?option=com_m365integration&task=feed.serve&format=ics&calendar=$STAFF_ID&token=$(printf 'b%.0s' $(seq 1 64))"
+expect 404 "the same feed with the token sent as an array" -g "$BASE/index.php?option=com_m365integration&task=feed.serve&format=ics&calendar=$STAFF_ID&token[]=$TOKEN"
+expect 404 "the same feed without a token" "$BASE/index.php?option=com_m365integration&task=feed.serve&format=ics&calendar=$STAFF_ID"
 ICS_ID="${EVENT_URL##*/}"
 expect 200 "single-event .ics" "$BASE/index.php/smoke-events?task=feed.event&format=ics&id=$ICS_ID"
 has "BEGIN:VEVENT" "single event exported"
-expect 200 "single-event .ics with the id sent as an array" -g "$BASE/index.php/smoke-events?task=feed.event&format=ics&id[]=$ICS_ID"
+# An array is read as some other ID: the event with that ID (200) or none (404), never an error.
+CODE="$(get -g "$BASE/index.php/smoke-events?task=feed.event&format=ics&id[]=$ICS_ID")"
+[ "$CODE" = 200 ] || [ "$CODE" = 404 ] || fail "single-event .ics with the id sent as an array: HTTP $CODE"
+ok "single-event .ics with the id sent as an array ($CODE)"
 noerrors "single-event .ics with an array id"
 expect 303 "creating a personal link needs a CSRF token" -X POST "$BASE/index.php/smoke-personal?task=feed.token"
 
-expect 200 "administrator login page" "$BASE/administrator/index.php?option=com_m365calendar"
+expect 200 "administrator login page" "$BASE/administrator/index.php?option=com_m365integration"
 hasnt "Sync now" "backend is not reachable without logging in"
 
 if [ "$ALLOW_CORE_NOTICES" = 1 ]; then
@@ -210,7 +232,7 @@ fi
 
 # --- Uninstall -------------------------------------------------------------
 kill "$SERVER_PID" 2>/dev/null || true; SERVER_PID=""
-PKG_ID="$("${CLI[@]}" extension:list 2>/dev/null | grep 'PKG_M365CALENDAR' | awk '{print $2}')"
+PKG_ID="$("${CLI[@]}" extension:list 2>/dev/null | grep 'PKG_M365INTEGRATION' | awk '{print $2}')"
 [ -n "$PKG_ID" ] || fail "package not listed"
 # Answer the confirmation prompt: Joomla 5.0's CLI rejects --no-interaction here.
 printf 'yes\n' | "${CLI[@]}" extension:remove "$PKG_ID" > "$WORKDIR/ext-remove.log" 2>&1 || { cat "$WORKDIR/ext-remove.log"; fail "package removal"; }

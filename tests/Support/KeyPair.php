@@ -1,13 +1,13 @@
 <?php
 
 /**
- * @copyright   (C) 2026 M365 Calendar contributors
+ * @copyright   (C) 2026 M365 Integration contributors
  * @license     GNU General Public License version 2 or later; see LICENSE.txt
  */
 
 declare(strict_types=1);
 
-namespace M365Calendar\Tests\Support;
+namespace M365Integration\Tests\Support;
 
 /**
  * Creates a throw-away RSA key and self-signed certificate.
@@ -23,14 +23,14 @@ final class KeyPair
      */
     public static function create(?string $dir = null): array
     {
-        $dir ??= sys_get_temp_dir() . '/m365calendar-keys-' . bin2hex(random_bytes(6));
+        $dir ??= sys_get_temp_dir() . '/m365integration-keys-' . bin2hex(random_bytes(6));
 
         if (!is_dir($dir)) {
             mkdir($dir, 0700, true);
         }
 
         $key  = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
-        $csr  = openssl_csr_new(['commonName' => 'm365calendar-test'], $key, ['digest_alg' => 'sha256']);
+        $csr  = openssl_csr_new(['commonName' => 'm365integration-test'], $key, ['digest_alg' => 'sha256']);
         $x509 = openssl_csr_sign($csr, null, $key, 1, ['digest_alg' => 'sha256']);
 
         openssl_x509_export($x509, $certPem);

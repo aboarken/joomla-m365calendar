@@ -3,8 +3,8 @@
   Joomla CMS coding standard (PSR-12 based, as used by joomla/joomla-cms).
   https://manual.joomla.org/docs/get-started/codestyle/
 -->
-<ruleset name="pkg_m365calendar">
-    <description>Joomla CMS coding standard for pkg_m365calendar</description>
+<ruleset name="pkg_m365integration">
+    <description>Joomla CMS coding standard for pkg_m365integration</description>
 
     <file>src</file>
     <file>tests</file>

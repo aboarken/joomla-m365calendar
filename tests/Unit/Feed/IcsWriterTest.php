@@ -1,17 +1,17 @@
 <?php
 
 /**
- * @copyright   (C) 2026 M365 Calendar contributors
+ * @copyright   (C) 2026 M365 Integration contributors
  * @license     GNU General Public License version 2 or later; see LICENSE.txt
  */
 
 declare(strict_types=1);
 
-namespace M365Calendar\Tests\Unit\Feed;
+namespace M365Integration\Tests\Unit\Feed;
 
-use Joomla\Component\M365calendar\Administrator\Feed\AddToCalendarLinks;
-use Joomla\Component\M365calendar\Administrator\Feed\IcsEvent;
-use Joomla\Component\M365calendar\Administrator\Feed\IcsWriter;
+use Joomla\Component\M365integration\Administrator\Feed\AddToCalendarLinks;
+use Joomla\Component\M365integration\Administrator\Feed\IcsEvent;
+use Joomla\Component\M365integration\Administrator\Feed\IcsWriter;
 use PHPUnit\Framework\TestCase;
 
 /**

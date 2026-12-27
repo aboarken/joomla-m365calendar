@@ -1,18 +1,18 @@
 <?php
 
 /**
- * @copyright   (C) 2026 M365 Calendar contributors
+ * @copyright   (C) 2026 M365 Integration contributors
  * @license     GNU General Public License version 2 or later; see LICENSE.txt
  */
 
 declare(strict_types=1);
 
-namespace M365Calendar\Tests\Unit\Filter;
+namespace M365Integration\Tests\Unit\Filter;
 
-use Joomla\Component\M365calendar\Administrator\Filter\EffectiveFilter;
-use Joomla\Component\M365calendar\Administrator\Filter\FilterResolver;
-use Joomla\Component\M365calendar\Administrator\Filter\PresetFilter;
-use Joomla\Component\M365calendar\Administrator\Filter\VisitorFilter;
+use Joomla\Component\M365integration\Administrator\Filter\EffectiveFilter;
+use Joomla\Component\M365integration\Administrator\Filter\FilterResolver;
+use Joomla\Component\M365integration\Administrator\Filter\PresetFilter;
+use Joomla\Component\M365integration\Administrator\Filter\VisitorFilter;
 use Joomla\Registry\Registry;
 use PHPUnit\Framework\TestCase;
 

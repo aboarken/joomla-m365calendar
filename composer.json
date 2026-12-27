@@ -1,6 +1,6 @@
 {
     "name": "aboarken/joomla-m365calendar",
-    "description": "Development tools for pkg_m365calendar (not shipped with the extension).",
+    "description": "Development tools for pkg_m365integration (not shipped with the extension).",
     "type": "project",
     "license": "GPL-2.0-or-later",
     "require": {
@@ -17,10 +17,10 @@
     "autoload-dev": {
         "psr-4": {
             "M365Graph\\": "src/lib_m365graph/src/",
-            "Joomla\\Component\\M365calendar\\Administrator\\": "src/com_m365calendar/administrator/src/",
-            "Joomla\\Component\\M365calendar\\Site\\": "src/com_m365calendar/site/src/",
-            "Joomla\\Plugin\\Task\\M365calendarsync\\": "src/plg_task_m365calendarsync/src/",
-            "M365Calendar\\Tests\\": "tests/"
+            "Joomla\\Component\\M365integration\\Administrator\\": "src/com_m365integration/administrator/src/",
+            "Joomla\\Component\\M365integration\\Site\\": "src/com_m365integration/site/src/",
+            "Joomla\\Plugin\\Task\\M365integrationsync\\": "src/plg_task_m365integrationsync/src/",
+            "M365Integration\\Tests\\": "tests/"
         }
     },
     "config": {

@@ -11,7 +11,7 @@
  *
  * Only for disposable test sites: it creates and deletes calendars.
  *
- * @copyright   (C) 2026 M365 Calendar contributors
+ * @copyright   (C) 2026 M365 Integration contributors
  * @license     GNU General Public License version 2 or later; see LICENSE.txt
  */
 
@@ -37,17 +37,17 @@ require_once JPATH_BASE . '/includes/framework.php';
 
 use Joomla\CMS\Factory;
 use Joomla\CMS\Table\Table;
-use Joomla\Component\M365calendar\Administrator\Feed\DatabaseFeedTokenStore;
-use Joomla\Component\M365calendar\Administrator\Feed\FeedTokenService;
-use Joomla\Component\M365calendar\Administrator\Filter\FilterResolver;
-use Joomla\Component\M365calendar\Administrator\Filter\PresetFilter;
-use Joomla\Component\M365calendar\Administrator\Filter\VisitorFilter;
-use Joomla\Component\M365calendar\Administrator\Service\DatabaseEventStore;
-use Joomla\Component\M365calendar\Administrator\Service\SyncOptions;
-use Joomla\Component\M365calendar\Administrator\Service\NormalizedEvent;
-use Joomla\Component\M365calendar\Administrator\Service\SyncResult;
-use Joomla\Component\M365calendar\Administrator\Service\SyncService;
-use Joomla\Component\M365calendar\Site\Service\EventRepository;
+use Joomla\Component\M365integration\Administrator\Feed\DatabaseFeedTokenStore;
+use Joomla\Component\M365integration\Administrator\Feed\FeedTokenService;
+use Joomla\Component\M365integration\Administrator\Filter\FilterResolver;
+use Joomla\Component\M365integration\Administrator\Filter\PresetFilter;
+use Joomla\Component\M365integration\Administrator\Filter\VisitorFilter;
+use Joomla\Component\M365integration\Administrator\Service\DatabaseEventStore;
+use Joomla\Component\M365integration\Administrator\Service\SyncOptions;
+use Joomla\Component\M365integration\Administrator\Service\NormalizedEvent;
+use Joomla\Component\M365integration\Administrator\Service\SyncResult;
+use Joomla\Component\M365integration\Administrator\Service\SyncService;
+use Joomla\Component\M365integration\Site\Service\EventRepository;
 use Joomla\Database\DatabaseInterface;
 use M365Graph\ConnectionSettings;
 use M365Graph\Exception\ThrottledException;
@@ -88,26 +88,26 @@ echo "Installation\n";
 $tables = array_map('strtolower', $db->getTableList());
 
 foreach (['calendars', 'events', 'event_categories', 'sync', 'feed_tokens'] as $name) {
-    $check(in_array(strtolower($db->getPrefix()) . 'm365calendar_' . $name, $tables, true), "table #__m365calendar_$name exists");
+    $check(in_array(strtolower($db->getPrefix()) . 'm365integration_' . $name, $tables, true), "table #__m365integration_$name exists");
 }
 
-$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365calendar_sync') . ' WHERE ' . $db->quoteName('calendar_id') . ' = 0') === 1, 'lock row exists');
+$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365integration_sync') . ' WHERE ' . $db->quoteName('calendar_id') . ' = 0') === 1, 'lock row exists');
 $check(
     (int) $scalar(
         'SELECT ' . $db->quoteName('enabled') . ' FROM ' . $db->quoteName('#__extensions')
-        . ' WHERE ' . $db->quoteName('element') . ' = ' . $db->quote('m365calendarsync') . ' AND ' . $db->quoteName('folder') . ' = ' . $db->quote('task')
+        . ' WHERE ' . $db->quoteName('element') . ' = ' . $db->quote('m365integrationsync') . ' AND ' . $db->quoteName('folder') . ' = ' . $db->quote('task')
     ) === 1,
     'task plugin is enabled'
 );
 $check(
-    str_contains((string) $scalar('SELECT ' . $db->quoteName('params') . ' FROM ' . $db->quoteName('#__extensions') . ' WHERE ' . $db->quoteName('element') . ' = ' . $db->quote('com_actionlogs')), 'com_m365calendar'),
+    str_contains((string) $scalar('SELECT ' . $db->quoteName('params') . ' FROM ' . $db->quoteName('#__extensions') . ' WHERE ' . $db->quoteName('element') . ' = ' . $db->quote('com_actionlogs')), 'com_m365integration'),
     'component is ticked for the User Actions Log'
 );
-$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365calendar_calendars')) === 0, 'site has no calendars yet (disposable test site)');
+$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365integration_calendars')) === 0, 'site has no calendars yet (disposable test site)');
 
 echo "Calendars (table validation)\n";
 
-$component = $app->bootComponent('com_m365calendar');
+$component = $app->bootComponent('com_m365integration');
 $factory   = $component->getMVCFactory();
 
 $newCalendar = static function (array $data) use ($factory): Table {
@@ -136,7 +136,7 @@ foreach (
     $ids[$key] = (int) $table->id;
 }
 
-$check($scalar('SELECT ' . $db->quoteName('mailbox') . ' FROM ' . $db->quoteName('#__m365calendar_calendars') . ' WHERE ' . $db->quoteName('id') . ' = ' . $ids['board']) === 'board+room@example.org', 'mailbox is normalised to lower case');
+$check($scalar('SELECT ' . $db->quoteName('mailbox') . ' FROM ' . $db->quoteName('#__m365integration_calendars') . ' WHERE ' . $db->quoteName('id') . ' = ' . $ids['board']) === 'board+room@example.org', 'mailbox is normalised to lower case');
 
 echo "Sync (real store, stand-in Graph client)\n";
 
@@ -218,7 +218,7 @@ $service = new SyncService(
     \Joomla\CMS\Log\Log::createDelegatedLogger()
 );
 
-$events = $db->quoteName('#__m365calendar_events');
+$events = $db->quoteName('#__m365integration_events');
 $count  = static fn (string $where = '1 = 1') => (int) $scalar("SELECT COUNT(*) FROM $events WHERE $where");
 
 $result = $service->syncAll('smoke');
@@ -233,15 +233,15 @@ $b1 = $db->setQuery("SELECT * FROM $events WHERE " . $db->quoteName('subject') .
 $expected = (new DateTimeImmutable('tomorrow 09:00', new DateTimeZone($tz)))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
 $check(substr((string) $b1->start_utc, 0, 19) === $expected, 'times are stored in UTC');
 $check(json_decode((string) $b1->categories, true) === ['Board', 'Finance'], 'categories are stored as JSON');
-$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365calendar_event_categories') . ' WHERE ' . $db->quoteName('event_id') . ' = ' . (int) $b1->id) === 2, 'categories are normalised for filtering');
+$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365integration_event_categories') . ' WHERE ' . $db->quoteName('event_id') . ' = ' . (int) $b1->id) === 2, 'categories are normalised for filtering');
 
 $holiday = $db->setQuery("SELECT * FROM $events WHERE " . $db->quoteName('subject') . ' = ' . $db->quote('Holiday'))->loadObject();
 $check((int) $holiday->all_day === 1 && substr((string) $holiday->start_utc, 0, 10) === '2030-12-24' && substr((string) $holiday->end_utc, 0, 10) === '2030-12-26', 'all-day events keep their dates');
 $check($scalar("SELECT " . $db->quoteName('subject') . " FROM $events WHERE " . $db->quoteName('subject') . ' LIKE ' . $db->quote('%日本語%')) === "Ünïcödé 日本語 100%_off \\ end", 'Unicode text survives the round trip');
 
-$sync = $db->setQuery('SELECT * FROM ' . $db->quoteName('#__m365calendar_sync') . ' WHERE ' . $db->quoteName('calendar_id') . ' = ' . $ids['board'])->loadObject();
+$sync = $db->setQuery('SELECT * FROM ' . $db->quoteName('#__m365integration_sync') . ' WHERE ' . $db->quoteName('calendar_id') . ' = ' . $ids['board'])->loadObject();
 $check($sync->status === 'ok' && (int) $sync->event_count === 5 && !empty($sync->last_success), 'per-calendar status is recorded');
-$lock = $db->setQuery('SELECT * FROM ' . $db->quoteName('#__m365calendar_sync') . ' WHERE ' . $db->quoteName('calendar_id') . ' = 0')->loadObject();
+$lock = $db->setQuery('SELECT * FROM ' . $db->quoteName('#__m365integration_sync') . ' WHERE ' . $db->quoteName('calendar_id') . ' = 0')->loadObject();
 $check(empty($lock->locked_until) && (string) $lock->lock_owner === '', 'lock is released after the run');
 
 // Second run: one event changed, one removed, one calendar fails half-way.
@@ -256,15 +256,15 @@ $check($result->state === SyncResult::DONE && $result->failedCount() === 1, 'sec
 
 $b1After = $db->setQuery("SELECT * FROM $events WHERE " . $db->quoteName('id') . ' = ' . (int) $b1->id)->loadObject();
 $check($b1After !== null && $b1After->subject === 'Board meeting; budget, Q4 (moved)', 'changed event is updated in place (same row)');
-$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365calendar_event_categories') . ' WHERE ' . $db->quoteName('event_id') . ' = ' . (int) $b1->id) === 1, 'its categories are rebuilt');
+$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365integration_event_categories') . ' WHERE ' . $db->quoteName('event_id') . ' = ' . (int) $b1->id) === 1, 'its categories are rebuilt');
 $check($count($db->quoteName('subject') . ' = ' . $db->quote('To be removed')) === 0, 'event that left the window is deleted');
 $check($count($db->quoteName('calendar_id') . ' = ' . $ids['staff']) === 1 && $count($db->quoteName('subject') . ' LIKE ' . $db->quote('Second page%')) === 0, 'failed calendar keeps its previous data');
 
-$sync = $db->setQuery('SELECT * FROM ' . $db->quoteName('#__m365calendar_sync') . ' WHERE ' . $db->quoteName('calendar_id') . ' = ' . $ids['staff'])->loadObject();
+$sync = $db->setQuery('SELECT * FROM ' . $db->quoteName('#__m365integration_sync') . ' WHERE ' . $db->quoteName('calendar_id') . ' = ' . $ids['staff'])->loadObject();
 $check($sync->status === 'error' && str_contains((string) $sync->message, 'HTTP 429') && str_contains((string) $sync->message, 'req-smoke') && (int) $sync->event_count === 1, 'failure status has the HTTP code and request-id');
 $check(
     (int) $scalar(
-        'SELECT COUNT(*) FROM ' . $db->quoteName('#__m365calendar_event_categories', 'ec') . ' LEFT JOIN ' . $db->quoteName('#__m365calendar_events', 'e')
+        'SELECT COUNT(*) FROM ' . $db->quoteName('#__m365integration_event_categories', 'ec') . ' LEFT JOIN ' . $db->quoteName('#__m365integration_events', 'e')
         . ' ON ' . $db->quoteName('e.id') . ' = ' . $db->quoteName('ec.event_id') . ' WHERE ' . $db->quoteName('e.id') . ' IS NULL'
     ) === 0,
     'no orphaned category rows'
@@ -315,7 +315,7 @@ $check($repository->categories([$ids['board']], $presetOnly, 'smoke-keyword') ==
 // "Hide calendars not synced for N hours": the Staff calendar's last successful
 // sync is made old; with the option on its events disappear, the others stay.
 $db->setQuery(
-    'UPDATE ' . $db->quoteName('#__m365calendar_sync') . ' SET ' . $db->quoteName('last_success') . ' = ' . $db->quote('2001-01-01 00:00:00')
+    'UPDATE ' . $db->quoteName('#__m365integration_sync') . ' SET ' . $db->quoteName('last_success') . ' = ' . $db->quote('2001-01-01 00:00:00')
     . ' WHERE ' . $db->quoteName('calendar_id') . ' = ' . (int) $ids['staff']
 )->execute();
 $all        = FilterResolver::resolve(new PresetFilter(), new VisitorFilter(), [$ids['board'], $ids['staff'], $ids['hr']], $now, $utc, $utc);
@@ -325,7 +325,7 @@ $check(in_array('Staff only event', $subjects($repository), true), 'by default a
 $check(!in_array('Staff only event', $subjects($strict), true) && count($subjects($strict)) === count($subjects($repository)) - 1, 'with the stale limit on, only that calendar is hidden');
 $check($strict->categories([$ids['staff']]) === [], 'and so are its categories');
 $db->setQuery(
-    'UPDATE ' . $db->quoteName('#__m365calendar_sync') . ' SET ' . $db->quoteName('last_success') . ' = ' . $db->quote(gmdate('Y-m-d H:i:s'))
+    'UPDATE ' . $db->quoteName('#__m365integration_sync') . ' SET ' . $db->quoteName('last_success') . ' = ' . $db->quote(gmdate('Y-m-d H:i:s'))
     . ' WHERE ' . $db->quoteName('calendar_id') . ' = ' . (int) $ids['staff']
 )->execute();
 $check(in_array('Staff only event', $subjects($strict), true), 'it is shown again after a successful sync');
@@ -336,16 +336,16 @@ $userId = (int) $scalar('SELECT MIN(' . $db->quoteName('id') . ') FROM ' . $db->
 $tokens = new FeedTokenService(new DatabaseFeedTokenStore($db));
 $first  = $tokens->issue($userId);
 $check($tokens->resolveUserId($first) === $userId, 'issued token resolves to its user');
-$check($scalar('SELECT ' . $db->quoteName('token_hash') . ' FROM ' . $db->quoteName('#__m365calendar_feed_tokens')) === hash('sha256', $first), 'only the SHA-256 hash is stored');
-$check(!empty($scalar('SELECT ' . $db->quoteName('last_used') . ' FROM ' . $db->quoteName('#__m365calendar_feed_tokens'))), 'last_used is recorded');
+$check($scalar('SELECT ' . $db->quoteName('token_hash') . ' FROM ' . $db->quoteName('#__m365integration_feed_tokens')) === hash('sha256', $first), 'only the SHA-256 hash is stored');
+$check(!empty($scalar('SELECT ' . $db->quoteName('last_used') . ' FROM ' . $db->quoteName('#__m365integration_feed_tokens'))), 'last_used is recorded');
 $second = $tokens->reset($userId);
 $check($tokens->resolveUserId($first) === null && $tokens->resolveUserId($second) === $userId, 'reset invalidates the old token');
-$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365calendar_feed_tokens')) === 1, 'one token row per user');
+$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365integration_feed_tokens')) === 1, 'one token row per user');
 
 // A token of a user that no longer exists is removed by the sync's clean-up.
 $orphanHash = hash('sha256', 'orphan');
 $db->setQuery(
-    'INSERT INTO ' . $db->quoteName('#__m365calendar_feed_tokens') . ' (' . implode(', ', $db->quoteName(['user_id', 'token_hash', 'created'])) . ') VALUES (99999999, '
+    'INSERT INTO ' . $db->quoteName('#__m365integration_feed_tokens') . ' (' . implode(', ', $db->quoteName(['user_id', 'token_hash', 'created'])) . ') VALUES (99999999, '
     . $db->quote($orphanHash) . ', ' . $db->quote('2026-01-01 00:00:00') . ')'
 )->execute();
 $check($store->deleteOrphanFeedTokens() === 1 && $tokens->resolveUserId($second) === $userId, 'tokens of deleted users are removed, others kept');
@@ -372,8 +372,8 @@ $table->mailbox = 'OLD-Source@example.org';
 $check($table->check() && $table->store() && $movedEvents() === 1, 'the same mailbox in another case keeps its events');
 $table->mailbox = 'new-source@example.org';
 $check($table->check() && $table->store() && $movedEvents() === 0, 'another mailbox removes the events of the old one at once');
-$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365calendar_sync') . ' WHERE ' . $db->quoteName('calendar_id') . ' = ' . $movedId) === 0, 'and resets its sync status');
-$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365calendar_event_categories') . ' WHERE ' . $db->quoteName('category') . ' = ' . $db->quote('Old')) === 0, 'and removes their categories');
+$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365integration_sync') . ' WHERE ' . $db->quoteName('calendar_id') . ' = ' . $movedId) === 0, 'and resets its sync status');
+$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365integration_event_categories') . ' WHERE ' . $db->quoteName('category') . ' = ' . $db->quote('Old')) === 0, 'and removes their categories');
 $check($count($db->quoteName('calendar_id') . ' = ' . $ids['hr']) > 0, 'other calendars keep their events');
 $table->delete($movedId);
 
@@ -382,20 +382,20 @@ echo "Cascade delete\n";
 $table = $factory->createTable('Calendar', 'Administrator');
 $check($table->delete($ids['hr']), 'calendar deleted');
 $check($count($db->quoteName('calendar_id') . ' = ' . $ids['hr']) === 0, 'its events are deleted');
-$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365calendar_sync') . ' WHERE ' . $db->quoteName('calendar_id') . ' = ' . $ids['hr']) === 0, 'its sync status is deleted');
+$check((int) $scalar('SELECT COUNT(*) FROM ' . $db->quoteName('#__m365integration_sync') . ' WHERE ' . $db->quoteName('calendar_id') . ' = ' . $ids['hr']) === 0, 'its sync status is deleted');
 
 echo "Options form (connection settings)\n";
 
 // The same form, filter and validation that com_config runs when the Options are saved.
-\Joomla\CMS\Form\Form::addFormPath(JPATH_ADMINISTRATOR . '/components/com_m365calendar');
-$app->getLanguage()->load('com_m365calendar', JPATH_ADMINISTRATOR . '/components/com_m365calendar');
-$app->getLanguage()->load('com_m365calendar', JPATH_ADMINISTRATOR);
+\Joomla\CMS\Form\Form::addFormPath(JPATH_ADMINISTRATOR . '/components/com_m365integration');
+$app->getLanguage()->load('com_m365integration', JPATH_ADMINISTRATOR . '/components/com_m365integration');
+$app->getLanguage()->load('com_m365integration', JPATH_ADMINISTRATOR);
 
-$optionsForm = $container->get(\Joomla\CMS\Form\FormFactoryInterface::class)->createForm('com_m365calendar.options', ['control' => 'jform']);
+$optionsForm = $container->get(\Joomla\CMS\Form\FormFactoryInterface::class)->createForm('com_m365integration.options', ['control' => 'jform']);
 $optionsForm->loadFile('config', false, '/config');
 
 $connectionKeys = ['tenant_id', 'client_id', 'auth_method', 'client_secret', 'certificate_path', 'private_key_path'];
-$stored         = \Joomla\CMS\Component\ComponentHelper::getParams('com_m365calendar');
+$stored         = \Joomla\CMS\Component\ComponentHelper::getParams('com_m365integration');
 $siteSecret     = (string) $app->get('secret', '');
 $clientSecret   = 'abc8Q~dEfGhIjKlMnOpQrStUvWxYz0123456789_';
 $other          = ['sync_days_back' => '30', 'sync_days_ahead' => '365', 'lock_minutes' => '15'];
@@ -420,7 +420,7 @@ $superUser = $users->loadUserById((int) $scalar(
     'SELECT ' . $db->quoteName('user_id') . ' FROM ' . $db->quoteName('#__user_usergroup_map') . ' WHERE ' . $db->quoteName('group_id') . ' = 8'
 ));
 $app->loadIdentity($superUser);
-$check($superUser->authorise('core.admin', 'com_m365calendar'), 'acting as a Super User');
+$check($superUser->authorise('core.admin', 'com_m365integration'), 'acting as a Super User');
 
 $tenant = 'tenant-under-test.example.org';
 $client = '11111111-2222-3333-4444-555555555555';
@@ -435,12 +435,12 @@ $check(!$valid, 'client secret authentication without a secret is refused');
 $check($valid, 'a client secret is accepted' . ($valid ? '' : ": $messages"));
 $encrypted = (string) $stored->get('client_secret');
 $check(str_starts_with($encrypted, 'enc1:') && !str_contains(json_encode($filtered), $clientSecret), 'only the encrypted client secret reaches the database');
-$check(\Joomla\Component\M365calendar\Administrator\Helper\SecretCipher::decrypt($encrypted, $siteSecret) === $clientSecret, 'it decrypts with the site secret');
+$check(\Joomla\Component\M365integration\Administrator\Helper\SecretCipher::decrypt($encrypted, $siteSecret) === $clientSecret, 'it decrypts with the site secret');
 
-$settings = \Joomla\Component\M365calendar\Administrator\Service\ConnectionSettingsFactory::fromParams($stored, $siteSecret);
+$settings = \Joomla\Component\M365integration\Administrator\Service\ConnectionSettingsFactory::fromParams($stored, $siteSecret);
 $check($settings->usesSecret() && $settings->clientSecret === $clientSecret && $settings->isComplete(), 'the sync gets the client secret');
 $settings->validate(JPATH_ROOT);
-$check(!\Joomla\Component\M365calendar\Administrator\Service\ConnectionSettingsFactory::fromParams($stored, 'another-site-secret')->isComplete(), 'with another site secret the connection is "not configured", not a wrong secret');
+$check(!\Joomla\Component\M365integration\Administrator\Service\ConnectionSettingsFactory::fromParams($stored, 'another-site-secret')->isComplete(), 'with another site secret the connection is "not configured", not a wrong secret');
 
 [$valid, $filtered] = $saveOptions($other + ['tenant_id' => $tenant, 'client_id' => $client, 'auth_method' => 'secret', 'client_secret' => '']);
 $check($valid && $stored->get('client_secret') === $encrypted, 'an empty secret field keeps the stored secret');
@@ -453,7 +453,7 @@ $check(!$valid && $stored->get('client_secret') === $encrypted, 'another encrypt
 
 // A user who may change the options (core.options) but not the connection (core.admin).
 $app->loadIdentity(new \Joomla\CMS\User\User());
-$check(!$app->getIdentity()->authorise('core.admin', 'com_m365calendar'), 'acting as a user without core.admin');
+$check(!$app->getIdentity()->authorise('core.admin', 'com_m365integration'), 'acting as a user without core.admin');
 $before = array_map(static fn (string $key) => (string) $stored->get($key), array_combine($connectionKeys, $connectionKeys));
 $now    = static fn () => array_map(static fn (string $key) => (string) $stored->get($key), array_combine($connectionKeys, $connectionKeys));
 
@@ -492,9 +492,9 @@ $long = (object) [
     'location' => '', 'start_utc' => '2031-01-01 00:00:00', 'end_utc' => '2031-07-01 00:00:00', 'all_day' => 1, 'show_as' => '',
     'categories' => '[]', 'web_link' => '', 'synced_utc' => gmdate('Y-m-d H:i:s'),
 ];
-$db->insertObject('#__m365calendar_events', $long);
+$db->insertObject('#__m365integration_events', $long);
 
-$componentId = (int) $scalar('SELECT ' . $db->quoteName('extension_id') . ' FROM ' . $db->quoteName('#__extensions') . ' WHERE ' . $db->quoteName('element') . ' = ' . $db->quote('com_m365calendar'));
+$componentId = (int) $scalar('SELECT ' . $db->quoteName('extension_id') . ' FROM ' . $db->quoteName('#__extensions') . ' WHERE ' . $db->quoteName('element') . ' = ' . $db->quote('com_m365integration'));
 
 // smoke-staff is a "Registered" page: its personal feed must still work for calendar apps, which send no login.
 foreach (['smoke-events' => ['public', 1], 'smoke-personal' => ['personal', 1], 'smoke-staff' => ['personal', 2]] as $alias => [$feedMode, $menuAccess]) {
@@ -504,7 +504,7 @@ foreach (['smoke-events' => ['public', 1], 'smoke-personal' => ['personal', 1], 
         'menutype'     => 'mainmenu',
         'title'        => 'Smoke ' . $alias,
         'alias'        => $alias,
-        'link'         => 'index.php?option=com_m365calendar&view=calendar',
+        'link'         => 'index.php?option=com_m365integration&view=calendar',
         'type'         => 'component',
         'published'    => 1,
         'component_id' => $componentId,

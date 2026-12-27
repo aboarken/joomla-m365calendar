@@ -1,15 +1,15 @@
 <?php
 
 /**
- * @copyright   (C) 2026 M365 Calendar contributors
+ * @copyright   (C) 2026 M365 Integration contributors
  * @license     GNU General Public License version 2 or later; see LICENSE.txt
  */
 
 declare(strict_types=1);
 
-namespace M365Calendar\Tests\Support;
+namespace M365Integration\Tests\Support;
 
-use Joomla\Component\M365calendar\Administrator\Feed\FeedTokenStoreInterface;
+use Joomla\Component\M365integration\Administrator\Feed\FeedTokenStoreInterface;
 
 /**
  * Token storage in memory: user_id => hash.

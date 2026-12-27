@@ -1,7 +1,7 @@
 name: Release
 
 # Two ways to publish a release (the version must match <version> in
-# src/pkg/pkg_m365calendar.xml and have a section in CHANGELOG.md):
+# src/pkg/pkg_m365integration.xml and have a section in CHANGELOG.md):
 # - push a tag such as v0.1.0, or
 # - run this workflow on main from the Actions tab ("Run workflow") with the
 #   version; it then creates the tag v<version> on that commit itself.
@@ -45,7 +45,7 @@ jobs:
             exit 1
           fi
           tag_version="${RELEASE_TAG#v}"
-          manifest_version="$(php -r 'echo (string) simplexml_load_file("src/pkg/pkg_m365calendar.xml")->version;')"
+          manifest_version="$(php -r 'echo (string) simplexml_load_file("src/pkg/pkg_m365integration.xml")->version;')"
           if [ "$tag_version" != "$manifest_version" ]; then
             echo "::error::Tag $RELEASE_TAG does not match the manifest version $manifest_version"
             exit 1
@@ -64,8 +64,8 @@ jobs:
       - name: Checksums
         working-directory: dist
         run: |
-          sha256sum pkg_m365calendar-*.zip > SHA256SUMS
-          sha384sum pkg_m365calendar-*.zip > SHA384SUMS
+          sha256sum pkg_m365integration-*.zip > SHA256SUMS
+          sha384sum pkg_m365integration-*.zip > SHA384SUMS
           cat SHA256SUMS SHA384SUMS
 
       - name: Release notes from CHANGELOG.md
@@ -80,7 +80,7 @@ jobs:
           {
             echo
             echo "### Install"
-            echo "Download \`pkg_m365calendar-$version.zip\` below and install it in Joomla under System → Install → Extensions."
+            echo "Download \`pkg_m365integration-$version.zip\` below and install it in Joomla under System → Install → Extensions."
             echo
             echo "SHA-384 (for the update server): \`$(cut -d' ' -f1 dist/SHA384SUMS)\`"
           } >> release-notes.md
@@ -98,8 +98,8 @@ jobs:
             target="--verify-tag"
           fi
           gh release create "$RELEASE_TAG" \
-            "dist/pkg_m365calendar-$version.zip" dist/SHA256SUMS dist/SHA384SUMS \
-            --title "Microsoft 365 Calendar $version" \
+            "dist/pkg_m365integration-$version.zip" dist/SHA256SUMS dist/SHA384SUMS \
+            --title "Microsoft 365 Integration $version" \
             --notes-file release-notes.md \
             --latest \
             $target

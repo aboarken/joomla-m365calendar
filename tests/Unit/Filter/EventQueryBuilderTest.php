@@ -1,19 +1,19 @@
 <?php
 
 /**
- * @copyright   (C) 2026 M365 Calendar contributors
+ * @copyright   (C) 2026 M365 Integration contributors
  * @license     GNU General Public License version 2 or later; see LICENSE.txt
  */
 
 declare(strict_types=1);
 
-namespace M365Calendar\Tests\Unit\Filter;
+namespace M365Integration\Tests\Unit\Filter;
 
-use Joomla\Component\M365calendar\Administrator\Filter\EffectiveFilter;
-use Joomla\Component\M365calendar\Administrator\Filter\EventQueryBuilder;
-use Joomla\Component\M365calendar\Administrator\Filter\FilterResolver;
-use Joomla\Component\M365calendar\Administrator\Filter\PresetFilter;
-use Joomla\Component\M365calendar\Administrator\Filter\VisitorFilter;
+use Joomla\Component\M365integration\Administrator\Filter\EffectiveFilter;
+use Joomla\Component\M365integration\Administrator\Filter\EventQueryBuilder;
+use Joomla\Component\M365integration\Administrator\Filter\FilterResolver;
+use Joomla\Component\M365integration\Administrator\Filter\PresetFilter;
+use Joomla\Component\M365integration\Administrator\Filter\VisitorFilter;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\Mysqli\MysqliQuery;
 use PHPUnit\Framework\TestCase;
@@ -48,7 +48,7 @@ final class EventQueryBuilderTest extends TestCase
     private function build(EffectiveFilter $filter): array
     {
         $query = new MysqliQuery($this->db);
-        $query->select('*')->from('#__m365calendar_events AS e');
+        $query->select('*')->from('#__m365integration_events AS e');
 
         (new EventQueryBuilder($this->db))->apply($query, $filter);
 
@@ -105,7 +105,7 @@ final class EventQueryBuilderTest extends TestCase
         $this->assertStringNotContainsString(') OR (', $where);
         $this->assertStringContainsString('LOWER(`e`.`subject`) LIKE', $where);
         $this->assertStringContainsString('LOWER(`e`.`location`) LIKE', $where);
-        $this->assertStringContainsString('EXISTS (SELECT 1 FROM `#__m365calendar_event_categories` AS `ec`', $where);
+        $this->assertStringContainsString('EXISTS (SELECT 1 FROM `#__m365integration_event_categories` AS `ec`', $where);
         $this->assertStringContainsString('`e`.`end_utc` >', $where);
         $this->assertStringContainsString('`e`.`all_day` = 0', $where);
         // The only OR is inside the parenthesised "subject OR location" search.

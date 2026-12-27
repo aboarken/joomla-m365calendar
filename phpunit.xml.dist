@@ -14,8 +14,8 @@
     <source>
         <include>
             <directory>src/lib_m365graph/src</directory>
-            <directory>src/com_m365calendar/administrator/src</directory>
-            <directory>src/com_m365calendar/site/src</directory>
+            <directory>src/com_m365integration/administrator/src</directory>
+            <directory>src/com_m365integration/site/src</directory>
         </include>
     </source>
 </phpunit>

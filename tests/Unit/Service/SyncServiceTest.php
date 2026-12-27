@@ -1,22 +1,22 @@
 <?php
 
 /**
- * @copyright   (C) 2026 M365 Calendar contributors
+ * @copyright   (C) 2026 M365 Integration contributors
  * @license     GNU General Public License version 2 or later; see LICENSE.txt
  */
 
 declare(strict_types=1);
 
-namespace M365Calendar\Tests\Unit\Service;
+namespace M365Integration\Tests\Unit\Service;
 
-use Joomla\Component\M365calendar\Administrator\Service\CalendarRef;
-use Joomla\Component\M365calendar\Administrator\Service\NormalizedEvent;
-use Joomla\Component\M365calendar\Administrator\Service\SyncOptions;
-use Joomla\Component\M365calendar\Administrator\Service\SyncResult;
-use Joomla\Component\M365calendar\Administrator\Service\SyncService;
-use M365Calendar\Tests\Support\ArrayLogger;
-use M365Calendar\Tests\Support\FakeGraphClient;
-use M365Calendar\Tests\Support\InMemoryEventStore;
+use Joomla\Component\M365integration\Administrator\Service\CalendarRef;
+use Joomla\Component\M365integration\Administrator\Service\NormalizedEvent;
+use Joomla\Component\M365integration\Administrator\Service\SyncOptions;
+use Joomla\Component\M365integration\Administrator\Service\SyncResult;
+use Joomla\Component\M365integration\Administrator\Service\SyncService;
+use M365Integration\Tests\Support\ArrayLogger;
+use M365Integration\Tests\Support\FakeGraphClient;
+use M365Integration\Tests\Support\InMemoryEventStore;
 use M365Graph\ConnectionSettings;
 use M365Graph\Exception\AccessDeniedException;
 use M365Graph\Exception\AuthenticationException;

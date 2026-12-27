@@ -1,12 +1,12 @@
 <?php
 
 /**
- * Builds the installable package: dist/pkg_m365calendar-<version>.zip
- * containing lib_m365graph.zip, com_m365calendar.zip and plg_task_m365calendarsync.zip.
+ * Builds the installable package: dist/pkg_m365integration-<version>.zip
+ * containing lib_m365graph.zip, com_m365integration.zip and plg_task_m365integrationsync.zip.
  *
  * Usage: php build/build.php [--version=0.1.0]
  *
- * @copyright   (C) 2026 M365 Calendar contributors
+ * @copyright   (C) 2026 M365 Integration contributors
  * @license     GNU General Public License version 2 or later; see LICENSE.txt
  */
 
@@ -27,7 +27,7 @@ $dist  = $root . '/dist';
 $stage = $dist . '/.stage';
 $opts  = getopt('', ['version::']);
 
-$manifest = simplexml_load_file($src . '/pkg/pkg_m365calendar.xml');
+$manifest = simplexml_load_file($src . '/pkg/pkg_m365integration.xml');
 $version  = (string) ($opts['version'] ?? $manifest->version);
 
 if (!preg_match('/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/', $version)) {
@@ -153,8 +153,8 @@ if ($errors > 0) {
 
 $extensions = [
     'lib_m365graph'             => 'lib_m365graph.xml',
-    'com_m365calendar'          => 'm365calendar.xml',
-    'plg_task_m365calendarsync' => 'm365calendarsync.xml',
+    'com_m365integration'          => 'm365integration.xml',
+    'plg_task_m365integrationsync' => 'm365integrationsync.xml',
 ];
 
 foreach ($extensions as $name => $manifestFile) {
@@ -163,7 +163,7 @@ foreach ($extensions as $name => $manifestFile) {
     copy($root . '/LICENSE', $dir . '/LICENSE.txt');
     stampManifest($dir . '/' . $manifestFile, $version);
 
-    if ($name === 'com_m365calendar') {
+    if ($name === 'com_m365integration') {
         foreach (glob($dir . '/media/css/*.css') as $css) {
             if (!str_ends_with($css, '.min.css')) {
                 file_put_contents(substr($css, 0, -4) . '.min.css', minifyCss((string) file_get_contents($css)));
@@ -187,12 +187,12 @@ $pkg = $stage . '/pkg';
 rcopy($src . '/pkg', $pkg);
 rename($stage . '/packages', $pkg . '/packages');
 copy($root . '/LICENSE', $pkg . '/LICENSE.txt');
-stampManifest($pkg . '/pkg_m365calendar.xml', $version);
+stampManifest($pkg . '/pkg_m365integration.xml', $version);
 
-$out = $dist . '/pkg_m365calendar-' . $version . '.zip';
+$out = $dist . '/pkg_m365integration-' . $version . '.zip';
 zipDir($pkg, $out);
 rrmdir($stage);
 
 echo "\nPackage: $out\n";
 echo 'SHA-256: ' . hash_file('sha256', $out) . "\n";
-echo 'SHA-384: ' . hash_file('sha384', $out) . "  (use in updates/pkg_m365calendar.xml <sha384>)\n";
+echo 'SHA-384: ' . hash_file('sha384', $out) . "  (use in updates/pkg_m365integration.xml <sha384>)\n";
