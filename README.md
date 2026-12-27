@@ -260,7 +260,7 @@ Still denied with `InScope` = `True`?
 | Tab | Settings |
 |---|---|
 | **Connection** (only `core.admin`) | Tenant ID (GUID or domain), Client ID (GUID), **Authentication** (*Certificate* or *Client secret*), then either certificate path and private key path, or the client secret. Validated on save: GUID/domain format; for a certificate: files exist, are readable, are outside the web root, contain a certificate / an RSA key ≥ 2048 bits, and the key matches the certificate; for a secret: it is the secret's Value, not its ID. Users without `core.admin` see a notice instead of the fields; whatever they submit, the stored connection stays as it is. |
-| **Sync** | Days back (default 30), days ahead (default 365), time zone sent to Graph (`Prefer: outlook.timezone`), lock expiry. |
+| **Sync** | Days back (default 30, up to 3650 = about 10 years), days ahead (default 365, up to 1095). Events outside this window are not on the site; raise "Days back" to show older events, time zone sent to Graph (`Prefer: outlook.timezone`), lock expiry. |
 | **Display** | Events per page, date format, first day of the week, show location / categories / calendar name. |
 | **Frontend Assets** | Bootstrap and jQuery, see [below](#bootstrap-and-jquery). |
 | **Permissions** | `core.admin`, `core.options`, `core.manage`, `core.create`, `core.edit`, `core.edit.state`, `core.delete` and **`m365calendar.sync`** (Sync now / Test connection). |
@@ -473,7 +473,7 @@ Build the installable package:
 php build/build.php
 ```
 
-The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365calendar-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365calendar.xml`). `php build/build.php --version=0.2.2` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
+The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365calendar-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365calendar.xml`). `php build/build.php --version=0.2.3` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
 
 Versioning follows SemVer; every release adds an entry to `CHANGELOG.md` and, when the schema changes, `sql/updates/mysql/<version>.sql` and `sql/updates/postgresql/<version>.sql`.
 

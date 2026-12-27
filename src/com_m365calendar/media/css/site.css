@@ -3,9 +3,109 @@
  * template's Bootstrap 5. All rules are scoped under .m365calendar.
  */
 .m365calendar {
-  --m365calendar-color: var(--bs-primary, #0d6efd);
+  /*
+   * Accent colour. site.js replaces it with the colour the template gives its
+   * primary buttons (many templates restyle .btn-primary without changing the
+   * Bootstrap variables); the option "Accent colour" sets it explicitly.
+   */
+  --m365calendar-accent: var(--bs-primary, #0d6efd);
+  --m365calendar-on-accent: #fff;
+  --m365calendar-color: var(--m365calendar-accent);
   --m365calendar-muted: var(--bs-secondary-color, #595c5f);
   --m365calendar-today: var(--bs-primary-bg-subtle, #cfe2ff);
+}
+
+/* Outline buttons follow the accent colour instead of Bootstrap's default blue. */
+.m365calendar .btn-outline-primary {
+  --bs-btn-color: var(--m365calendar-accent);
+  --bs-btn-border-color: var(--m365calendar-accent);
+  --bs-btn-hover-bg: var(--m365calendar-accent);
+  --bs-btn-hover-border-color: var(--m365calendar-accent);
+  --bs-btn-hover-color: var(--m365calendar-on-accent);
+  --bs-btn-active-bg: var(--m365calendar-accent);
+  --bs-btn-active-border-color: var(--m365calendar-accent);
+  --bs-btn-active-color: var(--m365calendar-on-accent);
+  color: var(--m365calendar-accent);
+  border-color: var(--m365calendar-accent);
+  background-color: transparent;
+}
+
+.m365calendar .btn-outline-primary:hover,
+.m365calendar .btn-outline-primary:focus-visible,
+.m365calendar details[open] > summary.btn-outline-primary {
+  color: var(--m365calendar-on-accent);
+  background-color: var(--m365calendar-accent);
+  border-color: var(--m365calendar-accent);
+}
+
+/* Neutral badges: readable whatever the template does with .bg-info / .bg-secondary. */
+.m365calendar .m365calendar-badge {
+  color: var(--bs-body-color, #212529);
+  background-color: var(--bs-secondary-bg, #e9ecef);
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  font-weight: 500;
+}
+
+/* Location, type, categories and calendar beside each other (own gap: older Bootstrap has no gap utilities). */
+.m365calendar .m365calendar-card-meta {
+  gap: 0.35rem 1rem;
+}
+
+/* The type of event (all day) stands out a little more than the categories. */
+.m365calendar .m365calendar-badge-type {
+  color: var(--m365calendar-accent);
+  background-color: transparent;
+  border-color: var(--m365calendar-accent);
+}
+
+/* A select always shows its arrow (some templates remove Bootstrap's). */
+.m365calendar .form-select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23495057' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 0.9rem 0.7rem;
+  padding-inline-end: 2.25rem;
+}
+
+[dir="rtl"] .m365calendar .form-select {
+  background-position: left 0.75rem center;
+}
+
+/* Page numbers: a compact centred row, not stretched across the page. */
+.m365calendar .pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+  width: auto;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m365calendar .pagination > li {
+  flex: 0 0 auto;
+  float: none;
+}
+
+.m365calendar .pagination .page-link {
+  display: block;
+  min-width: 2.25rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.9375rem;
+  text-align: center;
+  color: var(--m365calendar-accent);
+  border-radius: 0.25rem;
+}
+
+.m365calendar .pagination .active > .page-link {
+  color: var(--m365calendar-on-accent);
+  background-color: var(--m365calendar-accent);
+  border-color: var(--m365calendar-accent);
+}
+
+.m365calendar .pagination .disabled > .page-link {
+  color: var(--m365calendar-muted);
 }
 
 .m365calendar .m365calendar-card {
@@ -39,6 +139,66 @@
 .m365calendar .m365calendar-add-menu {
   background-color: var(--bs-body-bg, #fff);
   min-width: 14rem;
+}
+
+.m365calendar .m365calendar-card-main {
+  min-width: 0;
+}
+
+/* In a card the menu opens over the content instead of pushing it down. */
+.m365calendar .m365calendar-card .m365calendar-add {
+  position: relative;
+}
+
+.m365calendar .m365calendar-card .m365calendar-add-menu {
+  position: absolute;
+  inset-inline-start: 0;
+  z-index: 10;
+}
+
+@media (min-width: 768px) {
+  .m365calendar .m365calendar-card .m365calendar-add-menu {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+  }
+}
+
+/*
+ * Filter box: two even rows when the box itself is wide enough (whatever the
+ * screen or the template's side columns); below that the fields wrap in the
+ * Bootstrap grid. The number of columns comes from the layout (half the fields).
+ */
+.m365calendar .m365calendar-filters {
+  container-type: inline-size;
+}
+
+/* One height for inputs and selects, whatever the template gives each. */
+.m365calendar .m365calendar-filter-row .form-control,
+.m365calendar .m365calendar-filter-row .form-select {
+  box-sizing: border-box;
+  height: 2.5rem;
+  min-height: 0;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.m365calendar .m365calendar-filter-row .form-label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+@container (min-width: 40rem) {
+  .m365calendar .m365calendar-filter-row {
+    display: grid;
+    grid-template-columns: repeat(var(--m365calendar-filter-cols, 4), minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .m365calendar .m365calendar-filter-row > * {
+    width: auto;
+    max-width: none;
+    min-width: 0;
+  }
 }
 
 .m365calendar .m365calendar-add-menu a {

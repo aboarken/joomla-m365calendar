@@ -42,7 +42,7 @@ $subject    = (string) $item->subject !== '' ? (string) $item->subject : Text::_
                         &ndash; <time datetime="<?php echo $this->escape($range['endIso']); ?>"><?php echo $this->escape($range['end']); ?></time>
                     <?php endif; ?>
                     <?php if ($range['allDay']) : ?>
-                        <span class="badge bg-info text-dark"><?php echo Text::_('COM_M365CALENDAR_TYPE_ALLDAY'); ?></span>
+                        <span class="badge m365calendar-badge"><?php echo Text::_('COM_M365CALENDAR_TYPE_ALLDAY'); ?></span>
                     <?php endif; ?>
                 </dd>
 
@@ -63,7 +63,7 @@ $subject    = (string) $item->subject !== '' ? (string) $item->subject : Text::_
                     <dt class="col-sm-3"><?php echo Text::_('COM_M365CALENDAR_EVENT_CATEGORIES'); ?></dt>
                     <dd class="col-sm-9">
                         <?php foreach ($categories as $category) : ?>
-                            <span class="badge bg-secondary"><?php echo $this->escape($category); ?></span>
+                            <span class="badge m365calendar-badge"><?php echo $this->escape($category); ?></span>
                         <?php endforeach; ?>
                     </dd>
                 <?php endif; ?>

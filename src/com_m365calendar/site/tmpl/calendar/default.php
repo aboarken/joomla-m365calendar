@@ -25,7 +25,10 @@ use Joomla\Component\M365calendar\Site\Helper\EventHelper;
  */
 
 $layoutOptions = ['component' => 'com_m365calendar'];
-$showToggle    = (int) $this->params->get('show_view_toggle', 1) === 1;
+$showFilters   = (int) $this->params->get('show_filter_bar', 1) === 1;
+
+// List / Month is a field of the filter box; the buttons are only used when the box is hidden.
+$showToggle    = (int) $this->params->get('show_view_toggle', 1) === 1 && !$showFilters;
 ?>
 <div class="m365calendar m365calendar-page<?php echo $this->pageclass_sfx; ?>">
     <?php if ($this->params->get('show_page_heading')) : ?>
@@ -34,7 +37,8 @@ $showToggle    = (int) $this->params->get('show_view_toggle', 1) === 1;
         </div>
     <?php endif; ?>
 
-    <div class="m365calendar-toolbar d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+    <?php if ($showToggle || $this->subscription !== null) : ?>
+    <div class="m365calendar-toolbar d-flex flex-wrap gap-2 align-items-center <?php echo $showToggle ? 'justify-content-between' : 'justify-content-end'; ?> mb-3">
         <?php if ($showToggle) : ?>
             <nav class="btn-group" aria-label="<?php echo Text::_('COM_M365CALENDAR_VIEW_TOGGLE_LABEL'); ?>">
                 <a class="btn btn-sm <?php echo $this->mode === 'list' ? 'btn-primary' : 'btn-outline-primary'; ?>"
@@ -54,8 +58,9 @@ $showToggle    = (int) $this->params->get('show_view_toggle', 1) === 1;
             <?php echo LayoutHelper::render('m365calendar.subscribe', ['subscription' => $this->subscription], null, $layoutOptions); ?>
         <?php endif; ?>
     </div>
+    <?php endif; ?>
 
-    <?php if ((int) $this->params->get('show_filter_bar', 1) === 1) : ?>
+    <?php if ($showFilters) : ?>
         <?php echo LayoutHelper::render(
             'm365calendar.filter_bar',
             [

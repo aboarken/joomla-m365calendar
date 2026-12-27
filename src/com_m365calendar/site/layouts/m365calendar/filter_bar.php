@@ -33,29 +33,43 @@ $sort       = $displayData['sort'];
 $itemId     = (int) $displayData['itemId'];
 $prefix     = 'm365calendar-filter-' . $itemId . '-';
 $show       = static fn (string $key): bool => (int) $params->get($key, 1) === 1;
+
+// Fields shown, to lay them out on two even rows (see site.css).
+$fields = (int) $show('filter_show_search')
+    + 2 * (int) $show('filter_show_dates')
+    + (int) ($show('filter_show_calendar') && \count($calendars) > 1)
+    + (int) ($show('filter_show_category') && $categories !== [])
+    + (int) $show('filter_show_location')
+    + (int) $show('filter_show_time')
+    + (int) $show('show_view_toggle')
+    + (int) ($show('filter_show_sort') && $displayData['mode'] === 'list');
+$columns    = max(1, (int) ceil($fields / 2));
+$active     = $visitor->search !== '' || $visitor->dateFrom !== '' || $visitor->dateTo !== '' || $visitor->calendarId > 0
+    || $visitor->category !== '' || $visitor->location !== '' || $visitor->timeRange !== 'all';
 ?>
-<form class="m365calendar-filters card card-body mb-3" method="get" action="<?php echo $this->escape(EventHelper::calendarUrl($itemId)); ?>" role="search" aria-label="<?php echo Text::_('COM_M365CALENDAR_FILTER_FORM_LABEL'); ?>">
-    <div class="row g-2 align-items-end">
+<form class="m365calendar-filters card card-body mb-3" data-m365calendar-autosubmit method="get" action="<?php echo $this->escape(EventHelper::calendarUrl($itemId)); ?>" role="search" aria-label="<?php echo Text::_('COM_M365CALENDAR_FILTER_FORM_LABEL'); ?>">
+    <?php // Two even rows when the box is wide enough (see site.css); otherwise the fields wrap. ?>
+    <div class="row g-3 align-items-end m365calendar-filter-row" style="--m365calendar-filter-cols: <?php echo $columns; ?>">
         <?php if ($show('filter_show_search')) : ?>
-            <div class="col-12 col-md-4">
+            <div class="col-12 col-sm-6 col-md-4">
                 <label class="form-label" for="<?php echo $prefix; ?>search"><?php echo Text::_('COM_M365CALENDAR_FILTER_SEARCH'); ?></label>
                 <input type="search" class="form-control" name="filter_search" id="<?php echo $prefix; ?>search" value="<?php echo $this->escape($visitor->search); ?>" maxlength="100">
             </div>
         <?php endif; ?>
 
         <?php if ($show('filter_show_dates')) : ?>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-4 m365calendar-filter-date">
                 <label class="form-label" for="<?php echo $prefix; ?>from"><?php echo Text::_('COM_M365CALENDAR_FILTER_FROM'); ?></label>
                 <input type="date" class="form-control" name="filter_from" id="<?php echo $prefix; ?>from" value="<?php echo $this->escape($visitor->dateFrom); ?>">
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-4 m365calendar-filter-date">
                 <label class="form-label" for="<?php echo $prefix; ?>to"><?php echo Text::_('COM_M365CALENDAR_FILTER_TO'); ?></label>
                 <input type="date" class="form-control" name="filter_to" id="<?php echo $prefix; ?>to" value="<?php echo $this->escape($visitor->dateTo); ?>">
             </div>
         <?php endif; ?>
 
         <?php if ($show('filter_show_calendar') && \count($calendars) > 1) : ?>
-            <div class="col-12 col-md-4">
+            <div class="col-12 col-sm-6 col-md-4">
                 <label class="form-label" for="<?php echo $prefix; ?>calendar"><?php echo Text::_('COM_M365CALENDAR_FILTER_CALENDAR'); ?></label>
                 <select class="form-select" name="filter_calendar" id="<?php echo $prefix; ?>calendar">
                     <option value=""><?php echo Text::_('COM_M365CALENDAR_FILTER_ALL_CALENDARS'); ?></option>
@@ -69,7 +83,7 @@ $show       = static fn (string $key): bool => (int) $params->get($key, 1) === 1
         <?php endif; ?>
 
         <?php if ($show('filter_show_category') && $categories !== []) : ?>
-            <div class="col-12 col-md-3">
+            <div class="col-12 col-sm-6 col-md-4">
                 <label class="form-label" for="<?php echo $prefix; ?>category"><?php echo Text::_('COM_M365CALENDAR_FILTER_CATEGORY'); ?></label>
                 <select class="form-select" name="filter_category" id="<?php echo $prefix; ?>category">
                     <option value=""><?php echo Text::_('COM_M365CALENDAR_FILTER_ALL_CATEGORIES'); ?></option>
@@ -83,25 +97,14 @@ $show       = static fn (string $key): bool => (int) $params->get($key, 1) === 1
         <?php endif; ?>
 
         <?php if ($show('filter_show_location')) : ?>
-            <div class="col-12 col-md-3">
+            <div class="col-12 col-sm-6 col-md-4">
                 <label class="form-label" for="<?php echo $prefix; ?>location"><?php echo Text::_('COM_M365CALENDAR_FILTER_LOCATION'); ?></label>
                 <input type="text" class="form-control" name="filter_location" id="<?php echo $prefix; ?>location" value="<?php echo $this->escape($visitor->location); ?>" maxlength="100">
             </div>
         <?php endif; ?>
 
-        <?php if ($show('filter_show_type')) : ?>
-            <div class="col-6 col-md-2">
-                <label class="form-label" for="<?php echo $prefix; ?>type"><?php echo Text::_('COM_M365CALENDAR_FILTER_TYPE'); ?></label>
-                <select class="form-select" name="filter_type" id="<?php echo $prefix; ?>type">
-                    <?php foreach (['all' => 'COM_M365CALENDAR_TYPE_ALL', 'allday' => 'COM_M365CALENDAR_TYPE_ALLDAY_ONLY', 'timed' => 'COM_M365CALENDAR_TYPE_TIMED_ONLY'] as $value => $label) : ?>
-                        <option value="<?php echo $value; ?>"<?php echo $visitor->eventType === $value ? ' selected' : ''; ?>><?php echo Text::_($label); ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-        <?php endif; ?>
-
         <?php if ($show('filter_show_time')) : ?>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-4">
                 <label class="form-label" for="<?php echo $prefix; ?>time"><?php echo Text::_('COM_M365CALENDAR_FILTER_TIME'); ?></label>
                 <select class="form-select" name="filter_time" id="<?php echo $prefix; ?>time">
                     <?php foreach (['all' => 'COM_M365CALENDAR_TIME_ALL', 'upcoming' => 'COM_M365CALENDAR_TIME_UPCOMING', 'past' => 'COM_M365CALENDAR_TIME_PAST'] as $value => $label) : ?>
@@ -111,8 +114,19 @@ $show       = static fn (string $key): bool => (int) $params->get($key, 1) === 1
             </div>
         <?php endif; ?>
 
+        <?php if ($show('show_view_toggle')) : ?>
+            <div class="col-6 col-md-4">
+                <label class="form-label" for="<?php echo $prefix; ?>mode"><?php echo Text::_('COM_M365CALENDAR_FILTER_VIEW'); ?></label>
+                <select class="form-select" name="mode" id="<?php echo $prefix; ?>mode">
+                    <?php foreach (['list' => 'COM_M365CALENDAR_MODE_LIST', 'month' => 'COM_M365CALENDAR_MODE_MONTH'] as $value => $label) : ?>
+                        <option value="<?php echo $value; ?>"<?php echo $displayData['mode'] === $value ? ' selected' : ''; ?>><?php echo Text::_($label); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        <?php endif; ?>
+
         <?php if ($show('filter_show_sort') && $displayData['mode'] === 'list') : ?>
-            <div class="col-12 col-md-3">
+            <div class="col-12 col-sm-6 col-md-4">
                 <label class="form-label" for="<?php echo $prefix; ?>sort"><?php echo Text::_('COM_M365CALENDAR_FILTER_SORT'); ?></label>
                 <select class="form-select" name="list_sort" id="<?php echo $prefix; ?>sort">
                     <?php foreach (['start_asc' => 'COM_M365CALENDAR_SORT_DATE_ASC', 'start_desc' => 'COM_M365CALENDAR_SORT_DATE_DESC', 'title_asc' => 'COM_M365CALENDAR_SORT_TITLE'] as $value => $label) : ?>
@@ -122,20 +136,27 @@ $show       = static fn (string $key): bool => (int) $params->get($key, 1) === 1
             </div>
         <?php endif; ?>
 
-        <div class="col-12 col-md-auto d-flex gap-2">
-            <?php if (!\Joomla\CMS\Factory::getApplication()->get('sef')) : ?>
-                <?php // A GET form drops the action's query string, so pass it as fields. ?>
-                <input type="hidden" name="option" value="com_m365calendar">
-                <input type="hidden" name="view" value="calendar">
-                <input type="hidden" name="Itemid" value="<?php echo $itemId; ?>">
-            <?php endif; ?>
-            <?php if ($displayData['mode'] === 'month') : ?>
-                <input type="hidden" name="month" value="<?php echo $this->escape($displayData['month']); ?>">
-            <?php endif; ?>
-            <button type="submit" class="btn btn-primary"><?php echo Text::_('COM_M365CALENDAR_FILTER_APPLY'); ?></button>
-            <a class="btn btn-outline-secondary" href="<?php echo $this->escape(EventHelper::calendarUrl($itemId, ['filter_reset' => 1])); ?>">
+        <?php // No buttons: site.js applies a field as soon as it changes. Without JavaScript the button below is shown. ?>
+        <?php if (!\Joomla\CMS\Factory::getApplication()->get('sef')) : ?>
+            <?php // A GET form drops the action's query string, so pass it as fields. ?>
+            <input type="hidden" name="option" value="com_m365calendar">
+            <input type="hidden" name="view" value="calendar">
+            <input type="hidden" name="Itemid" value="<?php echo $itemId; ?>">
+        <?php endif; ?>
+        <?php if ($displayData['mode'] === 'month') : ?>
+            <input type="hidden" name="month" value="<?php echo $this->escape($displayData['month']); ?>">
+        <?php endif; ?>
+        <noscript>
+            <div class="col-12 col-md-auto m365calendar-filter-buttons">
+                <button type="submit" class="btn btn-primary text-nowrap"><?php echo Text::_('COM_M365CALENDAR_FILTER_APPLY'); ?></button>
+            </div>
+        </noscript>
+    </div>
+    <?php if ($active) : ?>
+        <p class="m365calendar-filter-clear small mt-2 mb-0">
+            <a href="<?php echo $this->escape(EventHelper::calendarUrl($itemId, ['filter_reset' => 1])); ?>" rel="nofollow">
                 <?php echo Text::_('COM_M365CALENDAR_FILTER_RESET'); ?>
             </a>
-        </div>
-    </div>
+        </p>
+    <?php endif; ?>
 </form>

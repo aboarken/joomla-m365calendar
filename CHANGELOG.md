@@ -4,6 +4,48 @@ All notable changes to this project are documented here. The project uses
 [Semantic Versioning](https://semver.org/). Every version that changes the
 database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
+## [Unreleased]
+
+## [0.2.3] - 2026-12-27
+
+### Changed
+- **Sync → Days back** can now be up to 3650 (about 10 years; was 730).
+  Microsoft Graph accepts at most 1825 days per request, so a long window is
+  fetched in pieces of two years. The default (30 days) is unchanged.
+- **Filter box**: the fields are laid out on two even rows when the box is
+  wide enough; on narrower layouts and phones they wrap.
+- **List / Month** is now a "View" field in the filter box. The separate
+  List / Month buttons are only shown when the filter box is hidden.
+- **Filter box without buttons**: a field is applied as soon as it changes
+  (Enter applies a text field at once). A "Clear filters" link appears only
+  while a filter is set. Without JavaScript a Filter button is shown.
+- **Event list**: location, type of event ("All day"), categories and
+  calendar name are on one line, beside each other.
+- **Event list**: the "Add to my calendar" button is at the right of each
+  event (below the details on small screens), and its menu opens over the
+  list instead of pushing the following events down.
+
+- **Colours follow the template.** Outline buttons ("Add to my calendar",
+  List/Month), page numbers and calendars without a colour of their own now
+  use the colour the template gives its primary buttons, instead of
+  Bootstrap's default blue. Templates that restyle `.btn-primary` without
+  changing the Bootstrap variables (for example Helix Ultimate) are covered:
+  a small script (`site.js`) reads the colour in the browser. New option
+  **Display → Accent colour** sets it explicitly instead.
+
+### Fixed
+- "All day" and category badges were unreadable on templates that restyle
+  `.bg-info` / `.bg-secondary` (dark text on a dark background). They are
+  now neutral and independent of the template.
+- Page numbers were stretched across the whole page on templates with their
+  own `.pagination` rules.
+- Select boxes had no arrow on templates that remove Bootstrap's.
+
+### Removed
+- The visitor filter "Type" (all-day / timed) and its menu item switch. The
+  menu item's preset "Event type" is unchanged. Template overrides of
+  `filter_bar.php` that still send `filter_type` are ignored.
+
 ## [0.2.2] - 2026-12-26
 
 Fixes from a full audit (security review, logic review, hands-on tests).
@@ -208,6 +250,8 @@ First public release. Not yet tested on a live Joomla site.
 - Release workflow: pushing a tag `v<version>` builds the package and publishes it as a GitHub release.
 - Joomla 6 support for the task plugin's constructor (Joomla 5 still gets the dispatcher it requires).
 
+[0.2.3]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.3
+[0.2.2]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.2
 [0.2.1]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.1
 [0.2.0]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.0
 [0.1.3]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.1.3

@@ -47,7 +47,7 @@ final class SyncServiceTest extends TestCase
         ];
     }
 
-    private function service(?ConnectionSettings $settings = null, ?\Closure $factory = null): SyncService
+    private function service(?ConnectionSettings $settings = null, ?\Closure $factory = null, ?SyncOptions $options = null): SyncService
     {
         $this->logger = new ArrayLogger();
 
@@ -55,7 +55,7 @@ final class SyncServiceTest extends TestCase
             $this->store,
             $factory ?? fn (): FakeGraphClient => $this->graph,
             $settings ?? new ConnectionSettings('tenant.example.com', 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', '/x.pem', '/x.key'),
-            new SyncOptions(30, 365, 'Europe/Berlin', 15),
+            $options ?? new SyncOptions(30, 365, 'Europe/Berlin', 15),
             $this->logger,
             null,
             function (): void {
@@ -271,5 +271,55 @@ final class SyncServiceTest extends TestCase
         $this->assertSame('ok', $this->store->status[2]['status'], 'The other calendar is still handled.');
         $this->assertFalse($result->isSuccess());
         $this->assertNull($this->store->lockOwner);
+    }
+
+    /**
+     * Graph refuses a calendarView range of more than 1825 days, so ten years
+     * of history are fetched in consecutive pieces without gaps or overlaps.
+     */
+    public function testLongWindowIsFetchedInPieces(): void
+    {
+        $this->store->calendars = [new CalendarRef(1, 'Board', 'board@example.com')];
+        $this->graph->collections['/users/board%40example.com/calendarView'] = [self::graphEvent('a')];
+
+        $result = $this->service(null, null, new SyncOptions(3650, 1095, 'UTC', 15))->syncAll();
+
+        $this->assertTrue($result->isSuccess());
+
+        $calls = $this->graph->calls;
+        $this->assertCount(7, $calls, '4746 days in pieces of 730.');
+        $this->assertSame('2016-11-26T00:00:00Z', $calls[0]['query']['startDateTime']);
+        $this->assertSame('2029-11-24T00:00:00Z', $calls[6]['query']['endDateTime']);
+
+        foreach ($calls as $i => $call) {
+            $from = new \DateTimeImmutable($call['query']['startDateTime']);
+            $to   = new \DateTimeImmutable($call['query']['endDateTime']);
+            $this->assertLessThanOrEqual(1825, $from->diff($to)->days);
+            $this->assertGreaterThan(0, $from->diff($to)->days);
+
+            if ($i > 0) {
+                $this->assertSame($calls[$i - 1]['query']['endDateTime'], $call['query']['startDateTime'], 'No gap, no overlap.');
+            }
+        }
+
+        // The same event came back from every piece: stored once.
+        $this->assertCount(1, $this->store->events[1]);
+        $this->assertSame(1, $result->getCalendars()[0]->count);
+    }
+
+    public function testDefaultWindowIsOneRequest(): void
+    {
+        $this->store->calendars = [new CalendarRef(1, 'Board', 'board@example.com')];
+        $this->service()->syncAll();
+
+        $this->assertCount(1, $this->graph->calls);
+    }
+
+    public function testDaysBackLimitIsTenYears(): void
+    {
+        $options = SyncOptions::fromParams(new \Joomla\Registry\Registry(['sync_days_back' => 99999, 'sync_days_ahead' => 99999]), 'UTC');
+
+        $this->assertSame(3650, $options->daysBack);
+        $this->assertSame(1095, $options->daysAhead);
     }
 }
