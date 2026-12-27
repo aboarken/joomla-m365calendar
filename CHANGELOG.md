@@ -6,6 +6,8 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-27
+
 ### Changed
 - **The list opens on the current month.** Above the list are **Previous month** and **Next month** for past
   and future events, the name of the month, and **This month** to come back. The month reached is remembered
@@ -319,6 +321,7 @@ First public release. Not yet tested on a live Joomla site.
 - Release workflow: pushing a tag `v<version>` builds the package and publishes it as a GitHub release.
 - Joomla 6 support for the task plugin's constructor (Joomla 5 still gets the dispatcher it requires).
 
+[0.3.3]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.3
 [0.3.2]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.2
 [0.3.1]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.1
 [0.3.0]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.0
