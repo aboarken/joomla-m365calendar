@@ -46,6 +46,15 @@
   font-weight: 500;
 }
 
+/* The type of event on the right of a card stands out a little more. */
+.m365calendar .m365calendar-badge-type {
+  color: var(--m365calendar-accent);
+  background-color: transparent;
+  border-color: var(--m365calendar-accent);
+  font-size: 0.8125rem;
+  padding: 0.3rem 0.6rem;
+}
+
 /* A select always shows its arrow (some templates remove Bootstrap's). */
 .m365calendar .form-select {
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23495057' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
@@ -172,7 +181,7 @@
   }
 
   .m365calendar .m365calendar-filter-row > .m365calendar-filter-date {
-    flex-grow: 1.5;
+    flex-grow: 1.9;
   }
 
   .m365calendar .m365calendar-filter-row > :has(> .form-select) {
@@ -195,7 +204,13 @@
   .m365calendar .m365calendar-filter-row .form-control,
   .m365calendar .m365calendar-filter-row .form-select,
   .m365calendar .m365calendar-filter-row .btn {
+    /* One height for inputs, selects and buttons, whatever the template gives each. */
+    box-sizing: border-box;
+    height: 2.25rem;
+    min-height: 0;
+    margin: 0;
     font-size: 0.875rem;
+    line-height: 1.5;
     padding-top: 0.3rem;
     padding-bottom: 0.3rem;
   }

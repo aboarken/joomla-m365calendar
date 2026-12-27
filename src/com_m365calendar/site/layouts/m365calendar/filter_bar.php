@@ -101,6 +101,17 @@ $show       = static fn (string $key): bool => (int) $params->get($key, 1) === 1
             </div>
         <?php endif; ?>
 
+        <?php if ($show('show_view_toggle')) : ?>
+            <div class="col-6 col-md-4">
+                <label class="form-label" for="<?php echo $prefix; ?>mode"><?php echo Text::_('COM_M365CALENDAR_FILTER_VIEW'); ?></label>
+                <select class="form-select" name="mode" id="<?php echo $prefix; ?>mode">
+                    <?php foreach (['list' => 'COM_M365CALENDAR_MODE_LIST', 'month' => 'COM_M365CALENDAR_MODE_MONTH'] as $value => $label) : ?>
+                        <option value="<?php echo $value; ?>"<?php echo $displayData['mode'] === $value ? ' selected' : ''; ?>><?php echo Text::_($label); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        <?php endif; ?>
+
         <?php if ($show('filter_show_sort') && $displayData['mode'] === 'list') : ?>
             <div class="col-12 col-sm-6 col-md-4">
                 <label class="form-label" for="<?php echo $prefix; ?>sort"><?php echo Text::_('COM_M365CALENDAR_FILTER_SORT'); ?></label>

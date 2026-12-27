@@ -12,6 +12,10 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
   fetched in pieces of two years. The default (30 days) is unchanged.
 - **Filter box**: all fields and the buttons are on one row when the box is
   wide enough (about 740 px); on narrower layouts and phones they wrap.
+- **List / Month** is now a "View" field in the filter box. The separate
+  List / Month buttons are only shown when the filter box is hidden.
+- **Event list**: the type of event ("All day") is shown at the right of
+  each event, above the button.
 - **Event list**: the "Add to my calendar" button is at the right of each
   event (below the details on small screens), and its menu opens over the
   list instead of pushing the following events down.

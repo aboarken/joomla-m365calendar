@@ -32,6 +32,7 @@ $detail     = (int) $params->get('show_detail_page', 1) === 1;
 $range      = EventHelper::dateRange($item, (string) $params->get('date_format', 'DATE_FORMAT_LC1'));
 $categories = (int) $params->get('show_categories', 1) === 1 ? EventHelper::categories($item) : [];
 $subject    = (string) $item->subject !== '' ? (string) $item->subject : Text::_('COM_M365CALENDAR_EVENT_NO_SUBJECT');
+$showAdd    = (int) $params->get('show_add_to_calendar', 1) === 1;
 $headingId  = 'm365calendar-event-' . $itemId . '-' . (int) $item->id;
 ?>
 <article class="card m365calendar-card m365calendar-cal-<?php echo (int) $item->calendar_id; ?>" aria-labelledby="<?php echo $headingId; ?>">
@@ -49,9 +50,6 @@ $headingId  = 'm365calendar-event-' . $itemId . '-' . (int) $item->id;
                 <time datetime="<?php echo $this->escape($range['startIso']); ?>"><?php echo $this->escape($range['start']); ?></time>
                 <?php if ($range['end'] !== '') : ?>
                     &ndash; <time datetime="<?php echo $this->escape($range['endIso']); ?>"><?php echo $this->escape($range['end']); ?></time>
-                <?php endif; ?>
-                <?php if ($range['allDay']) : ?>
-                    <span class="badge m365calendar-badge"><?php echo Text::_('COM_M365CALENDAR_TYPE_ALLDAY'); ?></span>
                 <?php endif; ?>
             </p>
             <?php if ((int) $params->get('show_location', 1) === 1 && (string) $item->location !== '') : ?>
@@ -76,14 +74,20 @@ $headingId  = 'm365calendar-event-' . $itemId . '-' . (int) $item->id;
                 </p>
             <?php endif; ?>
         </div>
-        <?php if ((int) $params->get('show_add_to_calendar', 1) === 1) : ?>
-            <div class="m365calendar-card-action flex-shrink-0">
-                <?php echo LayoutHelper::render(
-                    'm365calendar.add_to_calendar',
-                    ['links' => EventHelper::addToCalendarLinks($item, $itemId, $detail), 'id' => (int) $item->id, 'small' => true],
-                    null,
-                    ['component' => 'com_m365calendar']
-                ); ?>
+        <?php if ($range['allDay'] || $showAdd) : ?>
+            <?php // Right side: the type of event (all day) above the "Add to my calendar" button. ?>
+            <div class="m365calendar-card-action flex-shrink-0 d-flex flex-row flex-md-column align-items-center align-items-md-end gap-2">
+                <?php if ($range['allDay']) : ?>
+                    <span class="badge m365calendar-badge m365calendar-badge-type"><?php echo Text::_('COM_M365CALENDAR_TYPE_ALLDAY'); ?></span>
+                <?php endif; ?>
+                <?php if ($showAdd) : ?>
+                    <?php echo LayoutHelper::render(
+                        'm365calendar.add_to_calendar',
+                        ['links' => EventHelper::addToCalendarLinks($item, $itemId, $detail), 'id' => (int) $item->id, 'small' => true],
+                        null,
+                        ['component' => 'com_m365calendar']
+                    ); ?>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
     </div>
