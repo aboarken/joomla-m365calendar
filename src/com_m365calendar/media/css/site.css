@@ -46,13 +46,16 @@
   font-weight: 500;
 }
 
-/* The type of event on the right of a card stands out a little more. */
+/* Location, type, categories and calendar beside each other (own gap: older Bootstrap has no gap utilities). */
+.m365calendar .m365calendar-card-meta {
+  gap: 0.35rem 1rem;
+}
+
+/* The type of event (all day) stands out a little more than the categories. */
 .m365calendar .m365calendar-badge-type {
   color: var(--m365calendar-accent);
   background-color: transparent;
   border-color: var(--m365calendar-accent);
-  font-size: 0.8125rem;
-  padding: 0.3rem 0.6rem;
 }
 
 /* A select always shows its arrow (some templates remove Bootstrap's). */

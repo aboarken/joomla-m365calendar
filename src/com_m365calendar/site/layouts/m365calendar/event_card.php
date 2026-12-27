@@ -32,7 +32,9 @@ $detail     = (int) $params->get('show_detail_page', 1) === 1;
 $range      = EventHelper::dateRange($item, (string) $params->get('date_format', 'DATE_FORMAT_LC1'));
 $categories = (int) $params->get('show_categories', 1) === 1 ? EventHelper::categories($item) : [];
 $subject    = (string) $item->subject !== '' ? (string) $item->subject : Text::_('COM_M365CALENDAR_EVENT_NO_SUBJECT');
-$showAdd    = (int) $params->get('show_add_to_calendar', 1) === 1;
+$showAdd      = (int) $params->get('show_add_to_calendar', 1) === 1;
+$showLocation = (int) $params->get('show_location', 1) === 1 && (string) $item->location !== '';
+$showCalendar = (int) $params->get('show_calendar_name', 1) === 1;
 $headingId  = 'm365calendar-event-' . $itemId . '-' . (int) $item->id;
 ?>
 <article class="card m365calendar-card m365calendar-cal-<?php echo (int) $item->calendar_id; ?>" aria-labelledby="<?php echo $headingId; ?>">
@@ -52,42 +54,44 @@ $headingId  = 'm365calendar-event-' . $itemId . '-' . (int) $item->id;
                     &ndash; <time datetime="<?php echo $this->escape($range['endIso']); ?>"><?php echo $this->escape($range['end']); ?></time>
                 <?php endif; ?>
             </p>
-            <?php if ((int) $params->get('show_location', 1) === 1 && (string) $item->location !== '') : ?>
-                <p class="card-text mb-1">
-                    <span class="visually-hidden"><?php echo Text::_('COM_M365CALENDAR_EVENT_WHERE'); ?>:</span>
-                    <?php echo $this->escape($item->location); ?>
-                </p>
-            <?php endif; ?>
-            <?php if ((int) $params->get('show_calendar_name', 1) === 1) : ?>
-                <p class="card-text small mb-1">
-                    <span class="m365calendar-dot" aria-hidden="true"></span>
-                    <span class="visually-hidden"><?php echo Text::_('COM_M365CALENDAR_EVENT_CALENDAR'); ?>:</span>
-                    <?php echo $this->escape($item->calendar_title); ?>
-                </p>
-            <?php endif; ?>
-            <?php if ($categories !== []) : ?>
-                <p class="card-text mb-2">
-                    <span class="visually-hidden"><?php echo Text::_('COM_M365CALENDAR_EVENT_CATEGORIES'); ?>:</span>
-                    <?php foreach ($categories as $category) : ?>
-                        <span class="badge m365calendar-badge"><?php echo $this->escape($category); ?></span>
-                    <?php endforeach; ?>
-                </p>
+            <?php // One line: location, type of event (all day), categories and calendar, beside each other. ?>
+            <?php if ($showLocation || $range['allDay'] || $categories !== [] || $showCalendar) : ?>
+                <div class="m365calendar-card-meta d-flex flex-wrap align-items-center">
+                    <?php if ($showLocation) : ?>
+                        <span class="m365calendar-card-location">
+                            <span class="visually-hidden"><?php echo Text::_('COM_M365CALENDAR_EVENT_WHERE'); ?>:</span>
+                            <?php echo $this->escape($item->location); ?>
+                        </span>
+                    <?php endif; ?>
+                    <?php if ($range['allDay']) : ?>
+                        <span class="badge m365calendar-badge m365calendar-badge-type"><?php echo Text::_('COM_M365CALENDAR_TYPE_ALLDAY'); ?></span>
+                    <?php endif; ?>
+                    <?php if ($categories !== []) : ?>
+                        <span class="m365calendar-card-categories">
+                            <span class="visually-hidden"><?php echo Text::_('COM_M365CALENDAR_EVENT_CATEGORIES'); ?>:</span>
+                            <?php foreach ($categories as $category) : ?>
+                                <span class="badge m365calendar-badge"><?php echo $this->escape($category); ?></span>
+                            <?php endforeach; ?>
+                        </span>
+                    <?php endif; ?>
+                    <?php if ($showCalendar) : ?>
+                        <span class="m365calendar-card-calendar small">
+                            <span class="m365calendar-dot" aria-hidden="true"></span>
+                            <span class="visually-hidden"><?php echo Text::_('COM_M365CALENDAR_EVENT_CALENDAR'); ?>:</span>
+                            <?php echo $this->escape($item->calendar_title); ?>
+                        </span>
+                    <?php endif; ?>
+                </div>
             <?php endif; ?>
         </div>
-        <?php if ($range['allDay'] || $showAdd) : ?>
-            <?php // Right side: the type of event (all day) above the "Add to my calendar" button. ?>
-            <div class="m365calendar-card-action flex-shrink-0 d-flex flex-row flex-md-column align-items-center align-items-md-end gap-2">
-                <?php if ($range['allDay']) : ?>
-                    <span class="badge m365calendar-badge m365calendar-badge-type"><?php echo Text::_('COM_M365CALENDAR_TYPE_ALLDAY'); ?></span>
-                <?php endif; ?>
-                <?php if ($showAdd) : ?>
-                    <?php echo LayoutHelper::render(
-                        'm365calendar.add_to_calendar',
-                        ['links' => EventHelper::addToCalendarLinks($item, $itemId, $detail), 'id' => (int) $item->id, 'small' => true],
-                        null,
-                        ['component' => 'com_m365calendar']
-                    ); ?>
-                <?php endif; ?>
+        <?php if ($showAdd) : ?>
+            <div class="m365calendar-card-action flex-shrink-0">
+                <?php echo LayoutHelper::render(
+                    'm365calendar.add_to_calendar',
+                    ['links' => EventHelper::addToCalendarLinks($item, $itemId, $detail), 'id' => (int) $item->id, 'small' => true],
+                    null,
+                    ['component' => 'com_m365calendar']
+                ); ?>
             </div>
         <?php endif; ?>
     </div>

@@ -17,8 +17,8 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 - **Filter box without buttons**: a field is applied as soon as it changes
   (Enter applies a text field at once). A "Clear filters" link appears only
   while a filter is set. Without JavaScript a Filter button is shown.
-- **Event list**: the type of event ("All day") is shown at the right of
-  each event, above the button.
+- **Event list**: location, type of event ("All day"), categories and
+  calendar name are on one line, beside each other.
 - **Event list**: the "Add to my calendar" button is at the right of each
   event (below the details on small screens), and its menu opens over the
   list instead of pushing the following events down.
