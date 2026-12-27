@@ -161,73 +161,40 @@
 }
 
 /*
- * Filter box: all fields and the buttons on one row when the box itself is
- * wide enough (whatever the screen or the template's side columns); below
- * that the fields wrap in a grid.
+ * Filter box: two even rows when the box itself is wide enough (whatever the
+ * screen or the template's side columns); below that the fields wrap in the
+ * Bootstrap grid. The number of columns comes from the layout (half the fields).
  */
 .m365calendar .m365calendar-filters {
   container-type: inline-size;
 }
 
-@container (min-width: 46rem) {
+/* One height for inputs and selects, whatever the template gives each. */
+.m365calendar .m365calendar-filter-row .form-control,
+.m365calendar .m365calendar-filter-row .form-select {
+  box-sizing: border-box;
+  height: 2.5rem;
+  min-height: 0;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.m365calendar .m365calendar-filter-row .form-label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+@container (min-width: 40rem) {
   .m365calendar .m365calendar-filter-row {
-    flex-wrap: nowrap;
+    display: grid;
+    grid-template-columns: repeat(var(--m365calendar-filter-cols, 4), minmax(0, 1fr));
+    align-items: start;
   }
 
   .m365calendar .m365calendar-filter-row > * {
-    flex: 1 1 0;
     width: auto;
+    max-width: none;
     min-width: 0;
-  }
-
-  .m365calendar .m365calendar-filter-row > .m365calendar-filter-date {
-    flex-grow: 1.9;
-  }
-
-  .m365calendar .m365calendar-filter-row > :has(> .form-select) {
-    flex-grow: 1.4;
-  }
-
-  .m365calendar .m365calendar-filter-row > .m365calendar-filter-buttons {
-    flex: 0 0 auto;
-  }
-
-  .m365calendar .m365calendar-filter-row .form-label {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: block;
-    font-size: 0.875rem;
-    margin-bottom: 0.25rem;
-  }
-
-  .m365calendar .m365calendar-filter-row .form-control,
-  .m365calendar .m365calendar-filter-row .form-select,
-  .m365calendar .m365calendar-filter-row .btn {
-    /* One height for inputs, selects and buttons, whatever the template gives each. */
-    box-sizing: border-box;
-    height: 2.25rem;
-    min-height: 0;
-    margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.5;
-    padding-top: 0.3rem;
-    padding-bottom: 0.3rem;
-  }
-
-  .m365calendar .m365calendar-filter-row .form-control {
-    padding-inline: 0.5rem;
-  }
-
-  .m365calendar .m365calendar-filter-row .form-select {
-    padding-inline-start: 0.5rem;
-    padding-inline-end: 1.6rem;
-    background-position: right 0.45rem center;
-    background-size: 0.75rem 0.6rem;
-  }
-
-  [dir="rtl"] .m365calendar .m365calendar-filter-row .form-select {
-    background-position: left 0.45rem center;
   }
 }
 

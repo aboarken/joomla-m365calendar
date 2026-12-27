@@ -33,12 +33,23 @@ $sort       = $displayData['sort'];
 $itemId     = (int) $displayData['itemId'];
 $prefix     = 'm365calendar-filter-' . $itemId . '-';
 $show       = static fn (string $key): bool => (int) $params->get($key, 1) === 1;
+
+// Fields shown, to lay them out on two even rows (see site.css).
+$fields = (int) $show('filter_show_search')
+    + 2 * (int) $show('filter_show_dates')
+    + (int) ($show('filter_show_calendar') && \count($calendars) > 1)
+    + (int) ($show('filter_show_category') && $categories !== [])
+    + (int) $show('filter_show_location')
+    + (int) $show('filter_show_time')
+    + (int) $show('show_view_toggle')
+    + (int) ($show('filter_show_sort') && $displayData['mode'] === 'list');
+$columns    = max(1, (int) ceil($fields / 2));
 $active     = $visitor->search !== '' || $visitor->dateFrom !== '' || $visitor->dateTo !== '' || $visitor->calendarId > 0
     || $visitor->category !== '' || $visitor->location !== '' || $visitor->timeRange !== 'all';
 ?>
 <form class="m365calendar-filters card card-body mb-3" data-m365calendar-autosubmit method="get" action="<?php echo $this->escape(EventHelper::calendarUrl($itemId)); ?>" role="search" aria-label="<?php echo Text::_('COM_M365CALENDAR_FILTER_FORM_LABEL'); ?>">
-    <?php // One row when the box is wide enough (see site.css); otherwise the fields wrap. ?>
-    <div class="row g-2 align-items-end m365calendar-filter-row">
+    <?php // Two even rows when the box is wide enough (see site.css); otherwise the fields wrap. ?>
+    <div class="row g-3 align-items-end m365calendar-filter-row" style="--m365calendar-filter-cols: <?php echo $columns; ?>">
         <?php if ($show('filter_show_search')) : ?>
             <div class="col-12 col-sm-6 col-md-4">
                 <label class="form-label" for="<?php echo $prefix; ?>search"><?php echo Text::_('COM_M365CALENDAR_FILTER_SEARCH'); ?></label>
@@ -93,7 +104,7 @@ $active     = $visitor->search !== '' || $visitor->dateFrom !== '' || $visitor->
         <?php endif; ?>
 
         <?php if ($show('filter_show_time')) : ?>
-            <div class="col-6 col-md-4 m365calendar-filter-date">
+            <div class="col-6 col-md-4">
                 <label class="form-label" for="<?php echo $prefix; ?>time"><?php echo Text::_('COM_M365CALENDAR_FILTER_TIME'); ?></label>
                 <select class="form-select" name="filter_time" id="<?php echo $prefix; ?>time">
                     <?php foreach (['all' => 'COM_M365CALENDAR_TIME_ALL', 'upcoming' => 'COM_M365CALENDAR_TIME_UPCOMING', 'past' => 'COM_M365CALENDAR_TIME_PAST'] as $value => $label) : ?>

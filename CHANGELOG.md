@@ -10,8 +10,8 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 - **Sync → Days back** can now be up to 3650 (about 10 years; was 730).
   Microsoft Graph accepts at most 1825 days per request, so a long window is
   fetched in pieces of two years. The default (30 days) is unchanged.
-- **Filter box**: all fields and the buttons are on one row when the box is
-  wide enough (about 740 px); on narrower layouts and phones they wrap.
+- **Filter box**: the fields are laid out on two even rows when the box is
+  wide enough; on narrower layouts and phones they wrap.
 - **List / Month** is now a "View" field in the filter box. The separate
   List / Month buttons are only shown when the filter box is hidden.
 - **Filter box without buttons**: a field is applied as soon as it changes
