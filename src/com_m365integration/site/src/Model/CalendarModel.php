@@ -52,6 +52,8 @@ class CalendarModel extends ListModel
         'category' => 'string',
         'location' => 'string',
         'time'     => 'cmd',
+        'month'    => 'uint',
+        'year'     => 'uint',
     ];
 
     /**
@@ -68,6 +70,19 @@ class CalendarModel extends ListModel
         'category' => 'filter_show_category',
         'location' => 'filter_show_location',
         'time'     => 'filter_show_time',
+        'month'    => 'filter_show_month',
+        'year'     => 'filter_show_year',
+    ];
+
+    /**
+     * Switches that are off unless the menu item turns them on (all others are on).
+     *
+     * @var    array<string, int>
+     * @since  0.3.1
+     */
+    public const SWITCH_DEFAULTS = [
+        'filter_show_dates' => 0,
+        'filter_show_sort'  => 0,
     ];
 
     /**
@@ -133,7 +148,9 @@ class CalendarModel extends ListModel
 
         if ((int) $params->get('show_filter_bar', 1) === 1) {
             foreach (self::VISITOR_FILTERS as $key => $filter) {
-                if ((int) $params->get(self::VISITOR_FILTER_SWITCHES[$key], 1) !== 1) {
+                $switch = self::VISITOR_FILTER_SWITCHES[$key];
+
+                if ((int) $params->get($switch, self::SWITCH_DEFAULTS[$switch] ?? 1) !== 1) {
                     continue;
                 }
 
@@ -141,7 +158,14 @@ class CalendarModel extends ListModel
             }
         }
 
-        $this->setState('filter.visitor', VisitorFilter::fromArray($visitor));
+        // Month and year fields: a period instead of two dates.
+        $pickMonth = isset($visitor['month']);
+        $pickYear  = isset($visitor['year']);
+        $fMonth    = \is_scalar($visitor['month'] ?? null) ? (int) $visitor['month'] : 0;
+        $fYear     = \is_scalar($visitor['year'] ?? null) ? (int) $visitor['year'] : 0;
+        $fMonth    = $fMonth >= 1 && $fMonth <= 12 ? $fMonth : 0;
+        $fYear     = $fYear >= 1970 && $fYear <= 2200 ? $fYear : 0;
+        unset($visitor['month'], $visitor['year']);
 
         // List or month, with an optional toggle.
         $mode = (string) $params->get('display_mode', 'list');
@@ -151,14 +175,55 @@ class CalendarModel extends ListModel
             $mode      = \is_string($requested) ? $requested : $mode;
         }
 
-        $this->setState('display.mode', \in_array($mode, ['list', 'month'], true) ? $mode : 'list');
+        $mode = \in_array($mode, ['list', 'month'], true) ? $mode : 'list';
+        $this->setState('display.mode', $mode);
 
         // Request values can be arrays (month[]=x): those count as not given.
         $month = $input->get('month', '', 'raw');
         $month = \is_string($month) ? $month : '';
 
-        if (!preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $month) || (int) substr($month, 0, 4) < 1970 || (int) substr($month, 0, 4) > 2200) {
-            $month = (new \DateTimeImmutable('now', $this->userTimezone()))->format('Y-m');
+        $explicit = preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $month) && (int) substr($month, 0, 4) >= 1970 && (int) substr($month, 0, 4) <= 2200;
+        $today    = new \DateTimeImmutable('now', $this->userTimezone());
+
+        if ($mode === 'month' && ($pickMonth || $pickYear)) {
+            // The month grid and the Month / Year fields show the same month.
+            $changed = $input->get('filter_month') !== null || $input->get('filter_year') !== null;
+
+            if ($explicit && !$changed) {
+                // Previous / next month: the fields follow.
+                $fYear  = $pickYear ? (int) substr($month, 0, 4) : $fYear;
+                $fMonth = $pickMonth ? (int) substr($month, 5, 2) : $fMonth;
+            } elseif ($fMonth > 0 || $fYear > 0) {
+                $base     = $explicit ? $month : $today->format('Y-m');
+                $month    = \sprintf('%04d-%02d', $fYear ?: (int) substr($base, 0, 4), $fMonth ?: (int) substr($base, 5, 2));
+                $explicit = true;
+                $fYear    = $pickYear ? (int) substr($month, 0, 4) : $fYear;
+                $fMonth   = $pickMonth ? (int) substr($month, 5, 2) : $fMonth;
+            }
+
+            if ($pickMonth) {
+                $app->setUserState($context . '.filter.month', $fMonth ?: '');
+            }
+
+            if ($pickYear) {
+                $app->setUserState($context . '.filter.year', $fYear ?: '');
+            }
+        } elseif ($fMonth > 0 || $fYear > 0) {
+            // List: the chosen period as a date range (a month without a year is that month of this year).
+            $year  = $fYear ?: (int) $today->format('Y');
+            $first = new \DateTimeImmutable(\sprintf('%04d-%02d-01', $year, $fMonth ?: 1), $this->userTimezone());
+            $last  = $fMonth > 0 ? $first->modify('last day of this month') : $first->setDate($year, 12, 31);
+
+            $visitor['from'] = $first->format('Y-m-d');
+            $visitor['to']   = $last->format('Y-m-d');
+        }
+
+        $this->setState('filter.month', $fMonth);
+        $this->setState('filter.year', $fYear);
+        $this->setState('filter.visitor', VisitorFilter::fromArray($visitor));
+
+        if (!$explicit) {
+            $month = $today->format('Y-m');
         }
 
         $this->setState('display.month', $month);
@@ -166,7 +231,7 @@ class CalendarModel extends ListModel
         // Sorting.
         $sort = (string) $params->get('default_ordering', 'start_asc');
 
-        if ((int) $params->get('show_filter_bar', 1) === 1 && (int) $params->get('filter_show_sort', 1) === 1) {
+        if ((int) $params->get('show_filter_bar', 1) === 1 && (int) $params->get('filter_show_sort', self::SWITCH_DEFAULTS['filter_show_sort']) === 1) {
             $requested = $app->getUserStateFromRequest($context . '.list.sort', 'list_sort', $sort, 'cmd');
             $sort      = \is_string($requested) ? $requested : $sort;
         }
@@ -300,6 +365,40 @@ class CalendarModel extends ListModel
             $this->getAccessibleCalendars(),
             static fn (object $c): bool => $preset->calendarIds === [] || \in_array((int) $c->id, $preset->calendarIds, true)
         ));
+    }
+
+    /**
+     * Years offered in the Year field: those of the stored events of the calendars
+     * this menu item can show, always including the current year.
+     *
+     * @return  int[]  Newest first.
+     *
+     * @since   0.3.1
+     */
+    public function getYearOptions(): array
+    {
+        $current = (int) (new \DateTimeImmutable('now', $this->userTimezone()))->format('Y');
+        $first   = $current;
+        $last    = $current;
+        $ids     = array_map(static fn (object $c): int => (int) $c->id, $this->getVisitorCalendarOptions());
+
+        if ($ids !== []) {
+            $db    = $this->getDatabase();
+            $query = $db->getQuery(true)
+                ->select(['MIN(' . $db->quoteName('start_utc') . ')', 'MAX(' . $db->quoteName('start_utc') . ')'])
+                ->from($db->quoteName('#__m365integration_events'))
+                ->whereIn($db->quoteName('calendar_id'), $ids);
+            $row   = $db->setQuery($query)->loadRow();
+
+            if (\is_array($row) && $row[0] !== null && $row[1] !== null) {
+                $first = min($first, (int) substr((string) $row[0], 0, 4));
+                $last  = max($last, (int) substr((string) $row[1], 0, 4));
+            }
+        }
+
+        $first = max(1970, $first, $last - 49);
+
+        return range(min(2200, $last), $first);
     }
 
     /**

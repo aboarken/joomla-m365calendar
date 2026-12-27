@@ -6,6 +6,14 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+### Changed
+- **Filter box**: new **Month** and **Year** fields. In the list they limit the events to that period (a
+  month without a year is that month of the current year); in the month view they move the grid, and
+  Previous / Next month keep them in step. The Year field offers the years of the stored events.
+- **From / To** and **Sort by** are now hidden unless the menu item switches them on ("Date range
+  (From / To)" and "Sorting" in the menu item's filter settings). A menu item saved with them shown
+  keeps showing them until you switch them off.
+
 ## [0.3.0] - 2026-12-27
 
 ### Changed

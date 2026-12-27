@@ -328,7 +328,7 @@ Create menu items of type **Microsoft 365 Integration → Calendar**, as many as
 
 - **Display**: list or month (with a list/month toggle on the page), events per page, sort order, event detail page on/off, link to Outlook on the web, structured data (JSON-LD, on by default).
 - **Preset filters** (fixed for the menu item; visitors cannot change them): calendars, categories, location contains, keyword in subject, upcoming/past/all, next/last N days or fixed dates, all-day/timed.
-- **Visitor filters**: show the filter bar and each filter (keyword, date range, calendar, category, location, all-day/timed, upcoming/past, sorting). Filters are sticky per menu item. The calendar and category lists only contain values allowed by the preset.
+- **Visitor filters**: show the filter bar and each filter (keyword, month, year, calendar, category, location, upcoming/past; a From / To date range and sorting are off unless you switch them on). A month chosen without a year means that month of the current year; in the month view the Month and Year fields move the grid. Filters are sticky per menu item. The calendar and category lists only contain values allowed by the preset.
 - **Calendar subscription**: feed (No / Everyone / Logged-in users only), "Add to my calendar" button, feed window (default 180 days ahead, 30 days back).
 
 Preset and visitor filters are always combined with AND on the server. A visitor can narrow the result but never widen it; a request for a calendar or category outside the preset is ignored. Calendar access levels are always respected.

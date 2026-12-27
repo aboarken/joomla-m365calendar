@@ -100,6 +100,14 @@ class HtmlView extends BaseHtmlView
     protected $categoryOptions = [];
 
     /**
+     * Years for the visitor's Year filter.
+     *
+     * @var    int[]
+     * @since  0.3.1
+     */
+    protected $yearOptions = [];
+
+    /**
      * Current visitor filter.
      *
      * @var    \Joomla\Component\M365integration\Administrator\Filter\VisitorFilter
@@ -155,6 +163,7 @@ class HtmlView extends BaseHtmlView
         $this->month           = $this->mode === 'month' ? $model->getMonthGrid($this->items) : null;
         $this->calendarOptions = $model->getVisitorCalendarOptions();
         $this->categoryOptions = $model->getCategoryOptions();
+        $this->yearOptions     = $model->getYearOptions();
         $this->pageclass_sfx   = htmlspecialchars((string) $this->params->get('pageclass_sfx', ''), ENT_QUOTES, 'UTF-8');
 
         if (\count($errors = $model->getErrors())) {
