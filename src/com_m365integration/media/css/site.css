@@ -145,6 +145,150 @@
   min-width: 0;
 }
 
+/*
+ * Event page. Sizes are set here in rem, on the extension's own classes, so
+ * that the page looks the same whatever a template does with headings, lists
+ * or Bootstrap's utility classes.
+ */
+.m365integration .m365integration-event-card {
+  border-inline-start: 0.35rem solid var(--m365integration-color);
+}
+
+.m365integration .m365integration-event-card > .card-body {
+  padding: 1.5rem;
+}
+
+.m365integration .m365integration-event-title {
+  margin: 0 0 1rem;
+  font-size: 1.75rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.m365integration .m365integration-event-details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.625rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* Each label and its value are one row of the grid. */
+.m365integration .m365integration-event-detail {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+}
+
+.m365integration .m365integration-event-details dt,
+.m365integration .m365integration-event-details dd {
+  float: none;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  text-align: start;
+}
+
+.m365integration .m365integration-event-details dt {
+  font-weight: 600;
+}
+
+.m365integration .m365integration-event-details dd {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.m365integration .m365integration-event-details .badge {
+  font-size: 0.8125rem;
+  vertical-align: 0.1em;
+}
+
+.m365integration .m365integration-event-categories {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.m365integration .m365integration-event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+/* One size for the three buttons. */
+.m365integration .m365integration-event-actions .btn {
+  display: inline-block;
+  margin: 0;
+  padding: 0.375rem 0.875rem;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+/* The menu opens over the page instead of pushing the other buttons aside. */
+.m365integration .m365integration-event-actions .m365integration-add {
+  position: relative;
+}
+
+.m365integration .m365integration-event-actions .m365integration-add-menu {
+  position: absolute;
+  inset-inline-start: 0;
+  z-index: 10;
+  font-size: 1rem;
+}
+
+/* A drawn arrowhead that points back: to the left, or to the right in right-to-left languages. */
+.m365integration .m365integration-event-back::before {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-inline: 0.15em 0.5em;
+  border: solid currentColor;
+  border-width: 0 0 0.125em 0.125em;
+  vertical-align: 0.1em;
+  transform: rotate(45deg);
+}
+
+[dir="rtl"] .m365integration .m365integration-event-back::before {
+  transform: rotate(-135deg);
+}
+
+/* Phones: the label above its value. */
+@media (max-width: 575.98px) {
+  .m365integration .m365integration-event-card > .card-body {
+    padding: 1rem;
+  }
+
+  .m365integration .m365integration-event-title {
+    font-size: 1.375rem;
+  }
+
+  .m365integration .m365integration-event-details,
+  .m365integration .m365integration-event-detail {
+    display: block;
+  }
+
+  .m365integration .m365integration-event-detail + .m365integration-event-detail {
+    margin-top: 0.75rem;
+  }
+
+  .m365integration .m365integration-event-details dt {
+    font-size: 0.875rem;
+  }
+}
+
 /* In a card the menu opens over the content instead of pushing it down. */
 .m365integration .m365integration-card .m365integration-add {
   position: relative;
