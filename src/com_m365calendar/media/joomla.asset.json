@@ -11,6 +11,14 @@
       "uri": "com_m365calendar/site.min.css"
     },
     {
+      "name": "m365calendar.accent",
+      "type": "script",
+      "uri": "com_m365calendar/site.min.js",
+      "attributes": {
+        "defer": true
+      }
+    },
+    {
       "name": "m365calendar.subscribe",
       "type": "script",
       "uri": "com_m365calendar/subscribe.min.js",

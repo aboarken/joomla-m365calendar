@@ -51,7 +51,7 @@ $headingId  = 'm365calendar-event-' . $itemId . '-' . (int) $item->id;
                     &ndash; <time datetime="<?php echo $this->escape($range['endIso']); ?>"><?php echo $this->escape($range['end']); ?></time>
                 <?php endif; ?>
                 <?php if ($range['allDay']) : ?>
-                    <span class="badge bg-info text-dark"><?php echo Text::_('COM_M365CALENDAR_TYPE_ALLDAY'); ?></span>
+                    <span class="badge m365calendar-badge"><?php echo Text::_('COM_M365CALENDAR_TYPE_ALLDAY'); ?></span>
                 <?php endif; ?>
             </p>
             <?php if ((int) $params->get('show_location', 1) === 1 && (string) $item->location !== '') : ?>
@@ -71,7 +71,7 @@ $headingId  = 'm365calendar-event-' . $itemId . '-' . (int) $item->id;
                 <p class="card-text mb-2">
                     <span class="visually-hidden"><?php echo Text::_('COM_M365CALENDAR_EVENT_CATEGORIES'); ?>:</span>
                     <?php foreach ($categories as $category) : ?>
-                        <span class="badge bg-secondary"><?php echo $this->escape($category); ?></span>
+                        <span class="badge m365calendar-badge"><?php echo $this->escape($category); ?></span>
                     <?php endforeach; ?>
                 </p>
             <?php endif; ?>

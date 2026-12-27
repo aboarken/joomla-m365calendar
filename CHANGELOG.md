@@ -16,6 +16,22 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
   event (below the details on small screens), and its menu opens over the
   list instead of pushing the following events down.
 
+- **Colours follow the template.** Outline buttons ("Add to my calendar",
+  List/Month), page numbers and calendars without a colour of their own now
+  use the colour the template gives its primary buttons, instead of
+  Bootstrap's default blue. Templates that restyle `.btn-primary` without
+  changing the Bootstrap variables (for example Helix Ultimate) are covered:
+  a small script (`site.js`) reads the colour in the browser. New option
+  **Display → Accent colour** sets it explicitly instead.
+
+### Fixed
+- "All day" and category badges were unreadable on templates that restyle
+  `.bg-info` / `.bg-secondary` (dark text on a dark background). They are
+  now neutral and independent of the template.
+- Page numbers were stretched across the whole page on templates with their
+  own `.pagination` rules.
+- Select boxes had no arrow on templates that remove Bootstrap's.
+
 ### Removed
 - The visitor filter "Type" (all-day / timed) and its menu item switch. The
   menu item's preset "Event type" is unchanged. Template overrides of

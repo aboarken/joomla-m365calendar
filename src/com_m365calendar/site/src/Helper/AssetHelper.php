@@ -58,7 +58,16 @@ final class AssetHelper
 
         $wa->useStyle('m365calendar.site');
 
-        $css = '';
+        // Accent colour: the one set in the options, otherwise the template's
+        // primary button colour (read in the browser by site.js).
+        $accent = strtolower(trim((string) $params->get('accent_color', '')));
+        $css    = '';
+
+        if (preg_match('/^#[0-9a-f]{6}$/', $accent)) {
+            $css .= '.m365calendar{--m365calendar-accent:' . $accent . ';}';
+        } else {
+            $wa->useScript('m365calendar.accent');
+        }
 
         foreach ($calendars as $calendar) {
             $color = strtolower((string) ($calendar->color ?? ''));

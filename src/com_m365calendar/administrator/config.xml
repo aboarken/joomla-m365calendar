@@ -147,6 +147,16 @@
 
     <fieldset name="display" label="COM_M365CALENDAR_CONFIG_DISPLAY_LABEL">
         <field
+            name="accent_color"
+            type="color"
+            label="COM_M365CALENDAR_CONFIG_ACCENT_COLOR_LABEL"
+            description="COM_M365CALENDAR_CONFIG_ACCENT_COLOR_DESC"
+            default=""
+            format="hex"
+            filter="color"
+            validate="color"
+        />
+        <field
             name="events_per_page"
             type="number"
             label="COM_M365CALENDAR_CONFIG_EVENTS_PER_PAGE_LABEL"
