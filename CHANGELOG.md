@@ -19,6 +19,18 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 - Event page: the details ("When", "Where", "Calendar", "Categories") were shown much larger than the rest
   of the page on templates that give Bootstrap's spacing classes (`.mb-0`) a font size.
 
+## [0.3.1] - 2026-12-27
+
+### Changed
+- **Filter box**: new **Month** and **Year** fields. In the list they limit the events to that period (a
+  month without a year is that month of the current year); in the month view they move the grid, and
+  Previous / Next month keep them in step. The Year field offers the years of the stored events.
+- **From / To** and **Sort by** are now hidden unless the menu item switches them on ("Date range
+  (From / To)" and "Sorting" in the menu item's filter settings). A menu item saved with them shown
+  keeps showing them until you switch them off.
+- The repository is now `aboarken/joomla-m365integration`; the update server address in the package and
+  all links use the new name. Sites on 0.3.0 or older reach the old address through GitHub's redirect.
+
 ## [0.3.0] - 2026-12-27
 
 ### Changed
@@ -281,12 +293,13 @@ First public release. Not yet tested on a live Joomla site.
 - Release workflow: pushing a tag `v<version>` builds the package and publishes it as a GitHub release.
 - Joomla 6 support for the task plugin's constructor (Joomla 5 still gets the dispatcher it requires).
 
-[0.3.0]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.3.0
-[0.2.3]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.3
-[0.2.2]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.2
-[0.2.1]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.1
-[0.2.0]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.0
-[0.1.3]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.1.3
-[0.1.2]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.1.2
-[0.1.1]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.1.1
-[0.1.0]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.1.0
+[0.3.1]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.1
+[0.3.0]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.0
+[0.2.3]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.2.3
+[0.2.2]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.2.2
+[0.2.1]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.2.1
+[0.2.0]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.2.0
+[0.1.3]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.1.3
+[0.1.2]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.1.2
+[0.1.1]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.1.1
+[0.1.0]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.1.0
