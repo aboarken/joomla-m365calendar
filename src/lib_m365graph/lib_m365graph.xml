@@ -4,8 +4,8 @@
     <libraryname>m365graph</libraryname>
     <version>0.2.3</version>
     <creationDate>2026-11</creationDate>
-    <author>M365 Calendar contributors</author>
-    <copyright>(C) 2026 M365 Calendar contributors</copyright>
+    <author>M365 Integration contributors</author>
+    <copyright>(C) 2026 M365 Integration contributors</copyright>
     <license>GNU General Public License version 2 or later; see LICENSE.txt</license>
     <description>LIB_M365GRAPH_XML_DESCRIPTION</description>
     <namespace path="src">M365Graph</namespace>

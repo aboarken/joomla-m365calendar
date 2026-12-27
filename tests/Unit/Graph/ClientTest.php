@@ -1,16 +1,16 @@
 <?php
 
 /**
- * @copyright   (C) 2026 M365 Calendar contributors
+ * @copyright   (C) 2026 M365 Integration contributors
  * @license     GNU General Public License version 2 or later; see LICENSE.txt
  */
 
 declare(strict_types=1);
 
-namespace M365Calendar\Tests\Unit\Graph;
+namespace M365Integration\Tests\Unit\Graph;
 
-use M365Calendar\Tests\Support\FakeTransport;
-use M365Calendar\Tests\Support\KeyPair;
+use M365Integration\Tests\Support\FakeTransport;
+use M365Integration\Tests\Support\KeyPair;
 use M365Graph\Auth\TokenProvider;
 use M365Graph\Certificate\CertificateLoader;
 use M365Graph\Client;

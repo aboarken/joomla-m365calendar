@@ -99,10 +99,13 @@ jobs:
           - { joomla: '5.4.12', db: mysqli, php: '8.6', allow_core_notices: '1' }
           - { joomla: '6.2.2', db: mysqli, php: '8.6', allow_core_notices: '1' }
           - { joomla: '6.2.2', db: pgsql, php: '8.6', allow_core_notices: '1' }
-          # Upgrades from the published releases instead of a fresh install.
+          # Upgrades from the published releases instead of a fresh install. Up to 0.2.3 the
+          # package was called pkg_m365calendar, so these also test the migration.
           - { joomla: '5.4.12', db: mysqli, php: '8.3', upgrade_from: '0.1.1' }
           - { joomla: '6.2.2', db: mysqli, php: '8.5', upgrade_from: '0.1.2' }
           - { joomla: '5.4.12', db: pgsql, php: '8.3', upgrade_from: '0.1.3' }
+          - { joomla: '6.2.2', db: pgsql, php: '8.4', upgrade_from: '0.2.3' }
+          - { joomla: '5.0.0', db: mysqli, php: '8.2', upgrade_from: '0.2.3' }
     steps:
       - uses: actions/checkout@v4
 
@@ -166,6 +169,6 @@ jobs:
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
-          name: pkg_m365calendar
-          path: dist/pkg_m365calendar-*.zip
+          name: pkg_m365integration
+          path: dist/pkg_m365integration-*.zip
           if-no-files-found: error

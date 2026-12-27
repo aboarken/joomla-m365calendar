@@ -3,6 +3,6 @@
 /.joomla/
 /.phpunit.cache/
 /.phpcs-cache
-/m365calendar-cert/
+/m365integration-cert/
 *.key
 *.pfx

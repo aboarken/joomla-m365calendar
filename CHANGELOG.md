@@ -6,6 +6,22 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+### Changed
+- **The extension is now called Microsoft 365 Integration.** Package `pkg_m365integration`, component
+  `com_m365integration`, task plugin `plg_task_m365integrationsync`, tables `#__m365integration_*`, permission
+  and task routine `m365integration.sync`, CSS classes `m365integration-…`. The library `lib_m365graph` keeps its name.
+- **Migration from Microsoft 365 Calendar** (`pkg_m365calendar`, up to 0.2.3): installing the new package, or
+  updating through Joomla's update screen, takes over calendars, events, sync state, personal feed links,
+  options (the stored client secret stays valid), permissions, Calendar menu items and scheduled tasks, and
+  removes the old component, plugin and package. See the README for what to check by hand (template
+  overrides, addresses containing `option=com_m365calendar`).
+- The update server file is now `updates/pkg_m365integration.xml`; `updates/pkg_m365calendar.xml` stays and
+  offers the new package to sites that still run the old one.
+
+### Fixed
+- On a site with several Calendar menu items, links to events on the page of one menu item pointed to the
+  first Calendar menu item instead.
+
 ## [0.2.3] - 2026-12-27
 
 ### Changed

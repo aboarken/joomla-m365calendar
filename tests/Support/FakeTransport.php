@@ -1,13 +1,13 @@
 <?php
 
 /**
- * @copyright   (C) 2026 M365 Calendar contributors
+ * @copyright   (C) 2026 M365 Integration contributors
  * @license     GNU General Public License version 2 or later; see LICENSE.txt
  */
 
 declare(strict_types=1);
 
-namespace M365Calendar\Tests\Support;
+namespace M365Integration\Tests\Support;
 
 use M365Graph\Http\HttpResponse;
 use M365Graph\Http\HttpTransportInterface;

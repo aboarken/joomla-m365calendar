@@ -1,16 +1,16 @@
 <?php
 
 /**
- * @copyright   (C) 2026 M365 Calendar contributors
+ * @copyright   (C) 2026 M365 Integration contributors
  * @license     GNU General Public License version 2 or later; see LICENSE.txt
  */
 
 declare(strict_types=1);
 
-namespace M365Calendar\Tests\Unit\Service;
+namespace M365Integration\Tests\Unit\Service;
 
-use Joomla\Component\M365calendar\Administrator\Helper\SecretCipher;
-use Joomla\Component\M365calendar\Administrator\Service\ConnectionSettingsFactory;
+use Joomla\Component\M365integration\Administrator\Helper\SecretCipher;
+use Joomla\Component\M365integration\Administrator\Service\ConnectionSettingsFactory;
 use Joomla\Registry\Registry;
 use M365Graph\ConnectionSettings;
 use PHPUnit\Framework\TestCase;
