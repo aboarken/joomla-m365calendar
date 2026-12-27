@@ -6,6 +6,8 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-27
+
 ### Changed
 - **The extension is now called Microsoft 365 Integration.** Package `pkg_m365integration`, component
   `com_m365integration`, task plugin `plg_task_m365integrationsync`, tables `#__m365integration_*`, permission
@@ -266,6 +268,7 @@ First public release. Not yet tested on a live Joomla site.
 - Release workflow: pushing a tag `v<version>` builds the package and publishes it as a GitHub release.
 - Joomla 6 support for the task plugin's constructor (Joomla 5 still gets the dispatcher it requires).
 
+[0.3.0]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.3.0
 [0.2.3]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.3
 [0.2.2]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.2
 [0.2.1]: https://github.com/aboarken/joomla-m365calendar/releases/tag/v0.2.1
