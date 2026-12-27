@@ -1,5 +1,5 @@
 {
-    "name": "aboarken/joomla-m365calendar",
+    "name": "aboarken/joomla-m365integration",
     "description": "Development tools for pkg_m365integration (not shipped with the extension).",
     "type": "project",
     "license": "GPL-2.0-or-later",

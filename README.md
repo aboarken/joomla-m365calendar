@@ -102,11 +102,11 @@ It writes:
 and prints the SHA-256 thumbprint (plus SHA-1 as shown in Entra, and the `x5t#S256` value used in the JWT header). Copy the key and certificate to the server, for example:
 
 ```bash
-sudo install -d -m 750 -o root -g www-data /etc/joomla-m365calendar
+sudo install -d -m 750 -o root -g www-data /etc/joomla-m365integration
 ```
 
 ```bash
-sudo install -m 640 -o root -g www-data m365integration.key m365integration.pem /etc/joomla-m365calendar/
+sudo install -m 640 -o root -g www-data m365integration.key m365integration.pem /etc/joomla-m365integration/
 ```
 
 Only the **file paths** are stored in Joomla. The extension refuses files that do not exist, cannot be read, or are **inside `JPATH_ROOT`**. Renew the certificate before it expires: upload the new `.cer`, change the paths, then delete the old certificate in Entra.
@@ -487,7 +487,7 @@ Build the installable package:
 php build/build.php
 ```
 
-The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365integration-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365integration.xml`). `php build/build.php --version=0.3.0` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
+The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365integration-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365integration.xml`). `php build/build.php --version=0.3.1` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
 
 Versioning follows SemVer; every release adds an entry to `CHANGELOG.md` and, when the schema changes, `sql/updates/mysql/<version>.sql` and `sql/updates/postgresql/<version>.sql`.
 
