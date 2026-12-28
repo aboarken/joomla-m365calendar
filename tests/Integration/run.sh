@@ -175,15 +175,24 @@ hasnt 'btn-group' "no separate List / Month buttons when the filter box is shown
 has 'rel="canonical"' "canonical link"
 has 'application/ld+json' "structured data"
 has 'media/com_m365integration/css/site' "component stylesheet loaded through the asset manager"
+has 'm365integration-design-classic m365integration-d-buttons-soft m365integration-d-cards-classic m365integration-d-filters-classic m365integration-d-month-classic' \
+  "without saved options the page is classic with round buttons"
+has 'class="m365integration-date-day"' "event cards carry the date tile"
+hasnt 'm365integration-highlight' "no second colour is set until one is chosen"
 hasnt '&amp;amp;' "URLs are escaped exactly once"
 
 expect 200 "event page" "$BASE$EVENT_URL"
 noerrors "event page"
+has 'm365integration-btn-main' "the event page has its main button"
+has 'm365integration-design-classic m365integration-d-buttons-soft' "the event page carries the design classes"
 expect 404 "unknown event" "$BASE/index.php/smoke-events/99999999"
 expect 200 "second calendar menu item" "$BASE/index.php/smoke-personal"
 has 'href="/index.php/smoke-personal/' "event links stay on their own menu item"
 [ "$(grep -o 'for="m365integration-filter-' "$WORKDIR/body" | wc -l)" = 4 ] || fail "expected four filter fields"
 has 'm365integration-filter-cols: 4"' "four filter fields are laid out on one row"
+has 'm365integration-design-bold m365integration-d-buttons-bold m365integration-d-cards-bold m365integration-d-filters-bold m365integration-d-month-soft' \
+  "a design is chosen for the page and for single parts"
+has '--m365integration-highlight:#2b6843;--m365integration-on-highlight:#ffffff;' "the second colour comes with its text colour"
 hasnt 'href="/index.php/smoke-events/' "event links do not jump to another calendar menu item"
 
 expect 200 "month view" "$BASE/index.php/smoke-events?mode=month"

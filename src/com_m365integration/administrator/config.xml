@@ -147,10 +147,89 @@
 
     <fieldset name="display" label="COM_M365INTEGRATION_CONFIG_DISPLAY_LABEL">
         <field
+            name="design"
+            type="list"
+            label="COM_M365INTEGRATION_CONFIG_DESIGN_LABEL"
+            description="COM_M365INTEGRATION_CONFIG_DESIGN_DESC"
+            default="classic"
+            validate="options"
+        >
+            <option value="classic">COM_M365INTEGRATION_CONFIG_DESIGN_CLASSIC</option>
+            <option value="soft">COM_M365INTEGRATION_CONFIG_DESIGN_SOFT</option>
+            <option value="minimal">COM_M365INTEGRATION_CONFIG_DESIGN_MINIMAL</option>
+            <option value="bold">COM_M365INTEGRATION_CONFIG_DESIGN_BOLD</option>
+        </field>
+        <field
+            name="design_buttons"
+            type="list"
+            label="COM_M365INTEGRATION_CONFIG_DESIGN_BUTTONS_LABEL"
+            description="COM_M365INTEGRATION_CONFIG_DESIGN_BUTTONS_DESC"
+            default="soft"
+            validate="options"
+        >
+            <option value="inherit">COM_M365INTEGRATION_CONFIG_DESIGN_INHERIT</option>
+            <option value="classic">COM_M365INTEGRATION_CONFIG_DESIGN_BUTTONS_CLASSIC</option>
+            <option value="soft">COM_M365INTEGRATION_CONFIG_DESIGN_BUTTONS_SOFT</option>
+            <option value="minimal">COM_M365INTEGRATION_CONFIG_DESIGN_BUTTONS_MINIMAL</option>
+            <option value="bold">COM_M365INTEGRATION_CONFIG_DESIGN_BUTTONS_BOLD</option>
+        </field>
+        <field
+            name="design_cards"
+            type="list"
+            label="COM_M365INTEGRATION_CONFIG_DESIGN_CARDS_LABEL"
+            description="COM_M365INTEGRATION_CONFIG_DESIGN_CARDS_DESC"
+            default="inherit"
+            validate="options"
+        >
+            <option value="inherit">COM_M365INTEGRATION_CONFIG_DESIGN_INHERIT</option>
+            <option value="classic">COM_M365INTEGRATION_CONFIG_DESIGN_CARDS_CLASSIC</option>
+            <option value="soft">COM_M365INTEGRATION_CONFIG_DESIGN_CARDS_SOFT</option>
+            <option value="minimal">COM_M365INTEGRATION_CONFIG_DESIGN_CARDS_MINIMAL</option>
+            <option value="bold">COM_M365INTEGRATION_CONFIG_DESIGN_CARDS_BOLD</option>
+        </field>
+        <field
+            name="design_filters"
+            type="list"
+            label="COM_M365INTEGRATION_CONFIG_DESIGN_FILTERS_LABEL"
+            description="COM_M365INTEGRATION_CONFIG_DESIGN_FILTERS_DESC"
+            default="inherit"
+            validate="options"
+        >
+            <option value="inherit">COM_M365INTEGRATION_CONFIG_DESIGN_INHERIT</option>
+            <option value="classic">COM_M365INTEGRATION_CONFIG_DESIGN_FILTERS_CLASSIC</option>
+            <option value="soft">COM_M365INTEGRATION_CONFIG_DESIGN_FILTERS_SOFT</option>
+            <option value="minimal">COM_M365INTEGRATION_CONFIG_DESIGN_FILTERS_MINIMAL</option>
+            <option value="bold">COM_M365INTEGRATION_CONFIG_DESIGN_FILTERS_BOLD</option>
+        </field>
+        <field
+            name="design_month"
+            type="list"
+            label="COM_M365INTEGRATION_CONFIG_DESIGN_MONTH_LABEL"
+            description="COM_M365INTEGRATION_CONFIG_DESIGN_MONTH_DESC"
+            default="inherit"
+            validate="options"
+        >
+            <option value="inherit">COM_M365INTEGRATION_CONFIG_DESIGN_INHERIT</option>
+            <option value="classic">COM_M365INTEGRATION_CONFIG_DESIGN_MONTH_CLASSIC</option>
+            <option value="soft">COM_M365INTEGRATION_CONFIG_DESIGN_MONTH_SOFT</option>
+            <option value="minimal">COM_M365INTEGRATION_CONFIG_DESIGN_MONTH_MINIMAL</option>
+            <option value="bold">COM_M365INTEGRATION_CONFIG_DESIGN_MONTH_BOLD</option>
+        </field>
+        <field
             name="accent_color"
             type="color"
             label="COM_M365INTEGRATION_CONFIG_ACCENT_COLOR_LABEL"
             description="COM_M365INTEGRATION_CONFIG_ACCENT_COLOR_DESC"
+            default=""
+            format="hex"
+            filter="color"
+            validate="color"
+        />
+        <field
+            name="highlight_color"
+            type="color"
+            label="COM_M365INTEGRATION_CONFIG_HIGHLIGHT_COLOR_LABEL"
+            description="COM_M365INTEGRATION_CONFIG_HIGHLIGHT_COLOR_DESC"
             default=""
             format="hex"
             filter="color"

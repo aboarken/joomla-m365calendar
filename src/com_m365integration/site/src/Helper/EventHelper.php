@@ -131,7 +131,7 @@ final class EventHelper
      * @param   object  $row         Event row (start_utc, end_utc, all_day).
      * @param   string  $dateFormat  Language key of the date format.
      *
-     * @return  array{start: string, end: string, startIso: string, endIso: string, allDay: bool, sameDay: bool}
+     * @return  array{start: string, end: string, startIso: string, endIso: string, allDay: bool, sameDay: bool, day: string, month: string}
      *
      * @since   0.1.0
      */
@@ -158,6 +158,8 @@ final class EventHelper
                 'endIso'   => $lastDay->format('Y-m-d'),
                 'allDay'   => true,
                 'sameDay'  => $sameDay,
+                'day'      => HTMLHelper::_('date', $first->format('Y-m-d H:i:s'), 'j', 'UTC'),
+                'month'    => HTMLHelper::_('date', $first->format('Y-m-d H:i:s'), 'M', 'UTC'),
             ];
         }
 
@@ -172,6 +174,8 @@ final class EventHelper
             'endIso'   => HTMLHelper::_('date', $row->end_utc, 'c'),
             'allDay'   => false,
             'sameDay'  => $sameDay,
+            'day'      => HTMLHelper::_('date', $row->start_utc, 'j'),
+            'month'    => HTMLHelper::_('date', $row->start_utc, 'M'),
         ];
     }
 

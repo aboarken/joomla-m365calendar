@@ -20,17 +20,19 @@ use Joomla\CMS\Language\Text;
  * "Add to my calendar" menu, built with a native <details> element (no JavaScript).
  *
  * @var \Joomla\CMS\Layout\FileLayout $this
- * @var array $displayData  ['links' => array{outlook: string, google: string, ics: string}, 'id' => int, 'small' => bool]
+ * @var array $displayData  ['links' => array{outlook: string, google: string, ics: string}, 'id' => int, 'small' => bool, 'main' => bool]
+ *                          "main": the main button of the page, filled with the second colour.
  */
 
 $links = $displayData['links'];
 $small = !empty($displayData['small']);
+$main  = !empty($displayData['main']);
 ?>
 <details class="m365integration-add d-inline-block">
-    <summary class="btn btn-outline-primary<?php echo $small ? ' btn-sm' : ''; ?>">
+    <summary class="btn <?php echo $main ? 'm365integration-btn-main' : 'btn-outline-primary'; ?><?php echo $small ? ' btn-sm' : ''; ?>">
         <?php echo Text::_('COM_M365INTEGRATION_ADD_TO_CALENDAR'); ?>
     </summary>
-    <ul class="list-unstyled m365integration-add-menu border rounded p-2 mt-1">
+    <ul class="list-unstyled m365integration-add-menu">
         <li>
             <a href="<?php echo $this->escape($links['outlook']); ?>" target="_blank" rel="noopener noreferrer">
                 <?php echo Text::_('COM_M365INTEGRATION_ADD_OUTLOOK'); ?>

@@ -18,7 +18,8 @@
   const apply = () => {
     document.querySelectorAll('.m365integration').forEach((root) => {
       const probe = document.createElement('span');
-      probe.className = 'btn btn-primary';
+      // Not styled by site.css: the colour read is the template's own.
+      probe.className = 'btn btn-primary m365integration-probe';
       probe.setAttribute('aria-hidden', 'true');
       probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;transition:none';
       root.appendChild(probe);

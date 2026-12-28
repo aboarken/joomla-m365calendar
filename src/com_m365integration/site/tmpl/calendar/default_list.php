@@ -47,13 +47,13 @@ $filtered = $this->visitor->search !== '' || $this->visitor->calendarId > 0 || $
 
 <div class="m365integration-list" aria-live="polite">
     <?php if (empty($this->items)) : ?>
-        <div class="alert alert-info" role="status">
+        <div class="m365integration-empty" role="status">
             <?php echo $this->escape($empty); ?>
         </div>
     <?php else : ?>
         <ul class="list-unstyled m365integration-events">
             <?php foreach ($this->items as $item) : ?>
-                <li class="mb-3">
+                <li class="m365integration-events-item">
                     <?php echo LayoutHelper::render(
                         'm365integration.event_card',
                         ['item' => $item, 'params' => $this->params, 'itemId' => $this->itemId],

@@ -6,6 +6,26 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+### Added
+- **Designs**: Options → Display has a **Design** for the calendar and the event page (*Classic*, *Soft cards*,
+  *Minimal lines*, *Bold blocks*) and a look for each part that can differ from it: **Buttons**, **Event cards**,
+  **Filter box** and **Month view**.
+- **Second colour** (Options → Display): used beside the accent colour for the main button of the event page,
+  category tags, the month on the date tile and today in the month view. Text on both colours is chosen for contrast.
+- **Date tile** on event cards and on the event page (day and month), in every card design but *Classic*.
+- CSS variables `--m365integration-…` for radius, shadows, buttons, tags, date tile, filter box and month grid, so
+  a template changes single values without overriding rules.
+
+### Changed
+- **Buttons are round** after the update: without saved options the page is *Classic* with *Round* buttons (round
+  ends, 48px high, filled with the accent colour under the pointer). Set Buttons to *Classic* for the look before.
+- **Add to my calendar** on the event page is a filled main button.
+- The stylesheet no longer depends on the template's Bootstrap utility classes: cards, tags, menus and the subscribe
+  panel use the extension's own classes with fixed sizes, so a template cannot change their font sizes.
+- Markup of `event_card.php`, `add_to_calendar.php`, `subscribe.php`, `calendar/default.php`,
+  `calendar/default_list.php` and `event/default.php` changed (own classes, date tile, design classes on the
+  wrapper). **Template overrides** of these files keep the old markup and should be copied again.
+
 ## [0.3.4] - 2026-12-27
 
 ### Changed

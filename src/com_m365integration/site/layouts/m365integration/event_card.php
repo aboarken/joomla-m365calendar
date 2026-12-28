@@ -38,17 +38,22 @@ $showCalendar = (int) $params->get('show_calendar_name', 1) === 1;
 $headingId  = 'm365integration-event-' . $itemId . '-' . (int) $item->id;
 ?>
 <article class="card m365integration-card m365integration-cal-<?php echo (int) $item->calendar_id; ?>" aria-labelledby="<?php echo $headingId; ?>">
-    <?php // Details on the left, "Add to my calendar" on the right (below the details on small screens). ?>
-    <div class="card-body d-flex flex-column flex-md-row gap-2 align-items-md-start">
-        <div class="m365integration-card-main flex-grow-1">
-            <h2 class="card-title h5" id="<?php echo $headingId; ?>">
+    <?php // Date tile, details, "Add to my calendar" (below the details on small screens): laid out in site.css. ?>
+    <div class="card-body m365integration-card-body">
+        <?php // The date tile repeats the day of the line under the title: decoration only. ?>
+        <div class="m365integration-date" aria-hidden="true">
+            <span class="m365integration-date-month"><?php echo $this->escape($range['month']); ?></span>
+            <span class="m365integration-date-day"><?php echo $this->escape($range['day']); ?></span>
+        </div>
+        <div class="m365integration-card-main">
+            <h2 class="card-title m365integration-card-title" id="<?php echo $headingId; ?>">
                 <?php if ($detail) : ?>
                     <a href="<?php echo $this->escape(EventHelper::eventUrl((int) $item->id, $itemId)); ?>"><?php echo $this->escape($subject); ?></a>
                 <?php else : ?>
                     <?php echo $this->escape($subject); ?>
                 <?php endif; ?>
             </h2>
-            <p class="card-subtitle mb-2 text-body-secondary">
+            <p class="m365integration-card-when">
                 <time datetime="<?php echo $this->escape($range['startIso']); ?>"><?php echo $this->escape($range['start']); ?></time>
                 <?php if ($range['end'] !== '') : ?>
                     &ndash; <time datetime="<?php echo $this->escape($range['endIso']); ?>"><?php echo $this->escape($range['end']); ?></time>
@@ -56,7 +61,7 @@ $headingId  = 'm365integration-event-' . $itemId . '-' . (int) $item->id;
             </p>
             <?php // One line: location, type of event (all day), categories and calendar, beside each other. ?>
             <?php if ($showLocation || $range['allDay'] || $categories !== [] || $showCalendar) : ?>
-                <div class="m365integration-card-meta d-flex flex-wrap align-items-center">
+                <div class="m365integration-card-meta">
                     <?php if ($showLocation) : ?>
                         <span class="m365integration-card-location">
                             <span class="visually-hidden"><?php echo Text::_('COM_M365INTEGRATION_EVENT_WHERE'); ?>:</span>
@@ -75,7 +80,7 @@ $headingId  = 'm365integration-event-' . $itemId . '-' . (int) $item->id;
                         </span>
                     <?php endif; ?>
                     <?php if ($showCalendar) : ?>
-                        <span class="m365integration-card-calendar small">
+                        <span class="m365integration-card-calendar">
                             <span class="m365integration-dot" aria-hidden="true"></span>
                             <span class="visually-hidden"><?php echo Text::_('COM_M365INTEGRATION_EVENT_CALENDAR'); ?>:</span>
                             <?php echo $this->escape($item->calendar_title); ?>
@@ -85,7 +90,7 @@ $headingId  = 'm365integration-event-' . $itemId . '-' . (int) $item->id;
             <?php endif; ?>
         </div>
         <?php if ($showAdd) : ?>
-            <div class="m365integration-card-action flex-shrink-0">
+            <div class="m365integration-card-action">
                 <?php echo LayoutHelper::render(
                     'm365integration.add_to_calendar',
                     ['links' => EventHelper::addToCalendarLinks($item, $itemId, $detail), 'id' => (int) $item->id, 'small' => true],

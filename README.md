@@ -25,11 +25,12 @@ Events are copied **read-only** from Microsoft Graph into local tables by a sche
 9. [Calendar menu items](#calendar-menu-items)
 10. [Calendar subscription feeds](#calendar-subscription-feeds)
 11. [Bootstrap and jQuery](#bootstrap-and-jquery)
-12. [Template overrides](#template-overrides)
-13. [Security notes](#security-notes)
-14. [Privacy](#privacy)
-15. [Troubleshooting](#troubleshooting)
-16. [Development](#development)
+12. [Design and colours](#design-and-colours)
+13. [Template overrides](#template-overrides)
+14. [Security notes](#security-notes)
+15. [Privacy](#privacy)
+16. [Troubleshooting](#troubleshooting)
+17. [Development](#development)
 17. [Implementation notes](#implementation-notes)
 
 ---
@@ -383,6 +384,34 @@ Options → Frontend Assets:
 - **jQuery**: *Use template* (default) or *Joomla core* (loads Joomla's `jquery` + `jquery-noconflict` assets, only useful for template overrides that need jQuery). The extension's own script is vanilla JavaScript.
 
 All assets are registered in `media/com_m365integration/joomla.asset.json` (`m365integration.site`, `m365integration.subscribe`) and loaded only on this component's pages through the Web Asset Manager. Scripts are ES modules with `defer`; there are no inline scripts or event handlers (configuration via `addScriptOptions()`, strings via `Text::script()`), so the pages work with a strict Content Security Policy. Calendar colours and JSON-LD are added through the Web Asset Manager as inline style / `application/ld+json` blocks, which Joomla's CSP plugin can give a nonce.
+
+## Design and colours
+
+Components → Microsoft 365 Integration → Options → Display sets the look of the calendar and the event page for the whole site.
+
+**Design** is the look of the page; each part follows it unless another look is chosen for that part:
+
+| Option | Covers | Classic | Soft | Minimal | Bold |
+|---|---|---|---|---|---|
+| **Buttons** | buttons, their menus, page numbers | small, slightly rounded | round ends, lift under the pointer | slim | capitals, thick outline |
+| **Event cards** | events in the list, the event page, tags, date tile | bordered, a stripe in the calendar's colour, no date tile | rounded cards with a soft shadow and a date tile | rows separated by thin lines | date block filled with the accent colour |
+| **Filter box** | the filter box and its fields | bordered box | soft tinted box | no box | filled with the accent colour |
+| **Month view** | the month grid | bordered table | rounded grid, today in a circle | thin lines | header in the accent colour |
+
+Until the options are saved, the page is **Classic with round buttons** (Design: *Classic*, Buttons: *Round*, the other parts: *As the design*). For the look before 0.4.0 set Buttons to *Classic*.
+
+**Accent colour** is the colour of buttons, links and titles. Left empty, it is read from the template's primary button. **Second colour** is used beside it where the chosen designs have a second colour (the main button of the event page, category tags, the month on the date tile, today in the month view); left empty, the accent colour is used. The text colour on both is chosen for contrast.
+
+For anything else, a template's stylesheet changes the variables on `.m365integration` (all are listed at the top of `media/com_m365integration/css/site.css`), for example:
+
+```css
+.m365integration {
+  --m365integration-btn-radius: 0.5rem;
+  --m365integration-card-shadow: none;
+}
+```
+
+The wrapper of both pages carries the classes `m365integration-design-<design>` and, for each part, `m365integration-d-<buttons|cards|filters|month>-<design>`.
 
 ## Template overrides
 
