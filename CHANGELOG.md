@@ -6,6 +6,19 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-28
+
+### Changed
+- **The extension is now called M365 Integration** (was *Microsoft 365 Integration*): the package's name in the
+  extension list and on the update screen, the component's entry in the Components menu, its page titles, the
+  menu item type and the User Actions Log. Only the displayed name changes; `pkg_m365integration`,
+  `com_m365integration`, the database tables, URLs and options stay as they are.
+- **Calendar page buttons** ("Previous month", "Next month", "Add to my calendar", "Subscribe", the List/Month
+  switch) are as large as the buttons of the event page: 48px high with 15px text for round buttons (they were
+  40px with 14px text). Classic buttons keep their small size.
+- **Event cards**: slightly larger text. Title 20px (was 18px), date 16px (was 15px), location and calendar 15px
+  (was 14px), tags 14px (was 13px); the month's name above the list is 24px in the Classic design (was 22px).
+
 ## [0.4.0] - 2026-12-28
 
 ### Added
@@ -349,6 +362,7 @@ First public release. Not yet tested on a live Joomla site.
 - Release workflow: pushing a tag `v<version>` builds the package and publishes it as a GitHub release.
 - Joomla 6 support for the task plugin's constructor (Joomla 5 still gets the dispatcher it requires).
 
+[0.4.1]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.4.1
 [0.4.0]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.4.0
 [0.3.4]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.4
 [0.3.3]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.3

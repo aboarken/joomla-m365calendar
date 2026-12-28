@@ -99,7 +99,7 @@ jobs:
           fi
           gh release create "$RELEASE_TAG" \
             "dist/pkg_m365integration-$version.zip" dist/SHA256SUMS dist/SHA384SUMS \
-            --title "Microsoft 365 Integration $version" \
+            --title "M365 Integration $version" \
             --notes-file release-notes.md \
             --latest \
             $target

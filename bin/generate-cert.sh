@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Creates the key pair for the Microsoft 365 Integration extension's OWN Entra
+# Creates the key pair for the M365 Integration extension's OWN Entra
 # app registration. Part of the source repository only; never installed.
 #
 #   bin/generate-cert.sh [output-dir] [days]
@@ -56,5 +56,5 @@ SHA-1 thumbprint   : $SHA1_HEX   (the "Thumbprint" column in Entra)
 x5t#S256 (JWT)     : $X5T_S256
 Expires            : $EXPIRES
 
-Use this certificate ONLY for the Microsoft 365 Integration extension.
+Use this certificate ONLY for the M365 Integration extension.
 INFO

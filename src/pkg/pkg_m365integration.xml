@@ -2,7 +2,7 @@
 <extension type="package" method="upgrade">
     <name>PKG_M365INTEGRATION</name>
     <packagename>m365integration</packagename>
-    <version>0.4.0</version>
+    <version>0.4.1</version>
     <creationDate>2026-11</creationDate>
     <author>M365 Integration contributors</author>
     <copyright>(C) 2026 M365 Integration contributors</copyright>
@@ -22,6 +22,6 @@
         <language tag="en-GB">en-GB/pkg_m365integration.sys.ini</language>
     </languages>
     <updateservers>
-        <server type="extension" priority="1" name="Microsoft 365 Integration">https://raw.githubusercontent.com/aboarken/joomla-m365integration/main/updates/pkg_m365integration.xml</server>
+        <server type="extension" priority="1" name="M365 Integration">https://raw.githubusercontent.com/aboarken/joomla-m365integration/main/updates/pkg_m365integration.xml</server>
     </updateservers>
 </extension>

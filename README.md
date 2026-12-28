@@ -1,4 +1,4 @@
-# Joomla Microsoft 365 Integration (`pkg_m365integration`)
+# Joomla M365 Integration (`pkg_m365integration`)
 
 Shows Microsoft 365 (Exchange Online) calendar events on a Joomla 5 or 6 site through **one menu item type, "Calendar"**, with list and month views, fixed filters per menu item, visitor filters, event pages, calendar subscription feeds and "Add to my calendar" links.
 
@@ -54,7 +54,7 @@ The package installs the library, the component and the task plugin, in that ord
 
 ### Upgrading from "Microsoft 365 Calendar" (`pkg_m365calendar`)
 
-Up to version 0.2.3 this extension was called *Microsoft 365 Calendar* (`pkg_m365calendar`, `com_m365calendar`, `plg_task_m365calendarsync`). Installing *Microsoft 365 Integration* on a site that has the old package migrates it; Joomla's update screen offers the new package as the update of the old one, so the normal update does it.
+Up to version 0.2.3 this extension was called *Microsoft 365 Calendar* (`pkg_m365calendar`, `com_m365calendar`, `plg_task_m365calendarsync`). Installing *M365 Integration* on a site that has the old package migrates it; Joomla's update screen offers the new package as the update of the old one, so the normal update does it.
 
 Taken over: calendars, events and their categories, sync state, personal feed links, the options (the stored client secret stays valid), the permissions, the Calendar menu items (same ID, alias and settings, so pages keep their addresses) and the scheduled tasks. The old component, plugin and package are then removed; the library `lib_m365graph` is shared and stays.
 
@@ -66,14 +66,14 @@ Check by hand afterwards:
 - **Addresses that contain the component's name** stop working: `index.php?option=com_m365calendar…` (sites without search-engine-friendly URLs, and feed links copied in that form). Addresses built from a menu item's alias are unchanged.
 - The permission "Sync" is now `m365integration.sync`, and the scheduled task routine `m365integration.sync`.
 
-**Uninstalling** the package (System → Manage → Extensions → *Microsoft 365 Integration* package → Uninstall) removes all three extensions, all `#__m365integration_*` tables (calendars, events, sync status, feed tokens), the extension's scheduled tasks and its action-log registration. The child extensions cannot be uninstalled on their own.
+**Uninstalling** the package (System → Manage → Extensions → *M365 Integration* package → Uninstall) removes all three extensions, all `#__m365integration_*` tables (calendars, events, sync status, feed tokens), the extension's scheduled tasks and its action-log registration. The child extensions cannot be uninstalled on their own.
 
 ## Microsoft Entra setup (separate app registration)
 
 > **This extension needs its OWN Entra app registration and its own certificate (or client secret).** Do not reuse an app registration, certificate or secret of any other extension, script or service. That way you can see, scope, rotate and revoke this extension's access on its own.
 
 1. Entra admin center → **Identity → Applications → App registrations → New registration**.
-   - Name: e.g. `Joomla – Microsoft 365 Integration (www.example.org)`
+   - Name: e.g. `Joomla – M365 Integration (www.example.org)`
    - Supported account types: *Accounts in this organizational directory only*
    - Redirect URI: none (app-only, client credentials flow)
 2. Note the **Application (client) ID** and **Directory (tenant) ID** (Overview page).
@@ -270,7 +270,7 @@ Still denied with `InScope` = `True`?
 
 ## Configure the component
 
-**Components → Microsoft 365 Integration → Options**
+**Components → M365 Integration → Options**
 
 | Tab | Settings |
 |---|---|
@@ -280,7 +280,7 @@ Still denied with `InScope` = `True`?
 | **Frontend Assets** | Bootstrap and jQuery, see [below](#bootstrap-and-jquery). |
 | **Permissions** | `core.admin`, `core.options`, `core.manage`, `core.create`, `core.edit`, `core.edit.state`, `core.delete` and **`m365integration.sync`** (Sync now / Test connection). |
 
-**Calendars** (Components → Microsoft 365 Integration → Calendars): title, mailbox (validated e-mail address), calendar ID (optional; empty = the mailbox's default calendar), colour, **Allow in feeds** (off by default), published state, access level. Each calendar is synced separately. Batch can change the access level. Create/edit/delete/publish actions and Options changes are recorded in **Users → User Actions Log**. The installer ticks *Microsoft 365 Integration* under **User Actions Log → Options → Events To Log** so this works out of the box; untick it there to stop logging calendar changes.
+**Calendars** (Components → M365 Integration → Calendars): title, mailbox (validated e-mail address), calendar ID (optional; empty = the mailbox's default calendar), colour, **Allow in feeds** (off by default), published state, access level. Each calendar is synced separately. Batch can change the access level. Create/edit/delete/publish actions and Options changes are recorded in **Users → User Actions Log**. The installer ticks *M365 Integration* under **User Actions Log → Options → Events To Log** so this works out of the box; untick it there to stop logging calendar changes.
 
 **Events**: read-only list of synced events (search, calendar, category, upcoming/past, all-day/timed filters) with the last sync time and status per calendar, and the **Sync now** and **Test connection** buttons (POST with CSRF token, `m365integration.sync` permission, logged in the User Actions Log).
 
@@ -321,11 +321,11 @@ A failed sync keeps the events already stored. That is what you want for a short
 Events that were marked Private or cancelled in Outlook in the meantime also stay visible until a sync succeeds. Two ways to deal with it:
 
 - **Options → Sync → "Hide calendars not synced for (hours)"**: a calendar whose last successful sync is older than this is hidden from pages and feeds, and reappears after the next successful sync. Use a few times your sync interval, for example 48. The default is 0 (never hide), which is the behaviour of earlier versions.
-- To take a calendar offline at once, **unpublish** it (Components → Microsoft 365 Integration → Calendars).
+- To take a calendar offline at once, **unpublish** it (Components → M365 Integration → Calendars).
 
 ## Calendar menu items
 
-Create menu items of type **Microsoft 365 Integration → Calendar**, as many as needed (e.g. *All Events*, *Board Meetings*, *Training*). All settings are in the **Options** tab, in four groups:
+Create menu items of type **M365 Integration → Calendar**, as many as needed (e.g. *All Events*, *Board Meetings*, *Training*). All settings are in the **Options** tab, in four groups:
 
 - **Display**: list or month (with a list/month toggle on the page), what the list opens on (this month, or all events), events per page, sort order, event detail page on/off, link to Outlook on the web, structured data (JSON-LD, on by default).
 - **Preset filters** (fixed for the menu item; visitors cannot change them): calendars, categories, location contains, keyword in subject, upcoming/past/all, next/last N days or fixed dates, all-day/timed.
@@ -387,7 +387,7 @@ All assets are registered in `media/com_m365integration/joomla.asset.json` (`m36
 
 ## Design and colours
 
-Components → Microsoft 365 Integration → Options → Display sets the look of the calendar and the event page for the whole site.
+Components → M365 Integration → Options → Display sets the look of the calendar and the event page for the whole site.
 
 **Design** is the look of the page; each part follows it unless another look is chosen for that part:
 
@@ -462,7 +462,7 @@ Only these event fields are stored: subject, start, end, all-day flag, location 
 | Feed returns 404 | Subscription off for the menu item, token reset or revoked, user blocked, or the menu item's access level excludes the user/guests. |
 | Feed is empty | No calendar has *Allow in feeds* on, or (public link) none of them has a guest access level. |
 | `/feed.ics` gives 404 with SEF off | Use the link shown in the Subscribe panel; it works with and without URL rewriting. |
-| Calendar changes are missing from the User Actions Log | Tick *Microsoft 365 Integration* in Users → User Actions Log → Options → Events To Log. |
+| Calendar changes are missing from the User Actions Log | Tick *M365 Integration* in Users → User Actions Log → Options → Events To Log. |
 | "Sync now" times out with many calendars | Use the scheduled task from server cron; the command line has no web request time limit. |
 | Logs | `administrator/logs/com_m365integration.php` and System → Scheduled Tasks (task log). |
 
@@ -518,7 +518,7 @@ Build the installable package:
 php build/build.php
 ```
 
-The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365integration-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365integration.xml`). `php build/build.php --version=0.4.0` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
+The build lints all PHP/XML/INI/JSON files, stamps the version into the manifests, creates the minified CSS/JS, zips the three extensions and wraps them in `dist/pkg_m365integration-<version>.zip`, then prints its SHA-256 and SHA-384 (put the SHA-384 into `updates/pkg_m365integration.xml`). `php build/build.php --version=0.4.1` overrides the version. To publish a release, set the version in the manifests, add its CHANGELOG section, merge to `main`, then either push a tag `v<version>` or run the **Release** workflow on `main` from the Actions tab with that version. The workflow builds the zip and creates the GitHub release (and, when run by hand, the tag).
 
 Versioning follows SemVer; every release adds an entry to `CHANGELOG.md` and, when the schema changes, `sql/updates/mysql/<version>.sql` and `sql/updates/postgresql/<version>.sql`.
 
