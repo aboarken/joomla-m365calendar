@@ -28,8 +28,8 @@ $sub = $displayData['subscription'];
 $id  = 'm365integration-feed-' . bin2hex(random_bytes(4));
 ?>
 <details class="m365integration-subscribe">
-    <summary class="btn btn-sm btn-outline-secondary"><?php echo Text::_('COM_M365INTEGRATION_SUBSCRIBE'); ?></summary>
-    <div class="border rounded p-3 mt-2 m365integration-subscribe-panel">
+    <summary class="btn btn-sm btn-outline-primary"><?php echo Text::_('COM_M365INTEGRATION_SUBSCRIBE'); ?></summary>
+    <div class="m365integration-subscribe-panel">
         <?php if ($sub['url'] !== '') : ?>
             <p class="small mb-2">
                 <?php echo Text::_($sub['mode'] === 'public' ? 'COM_M365INTEGRATION_SUBSCRIBE_HELP_PUBLIC' : 'COM_M365INTEGRATION_SUBSCRIBE_HELP_PERSONAL_NEW'); ?>
@@ -37,7 +37,7 @@ $id  = 'm365integration-feed-' . bin2hex(random_bytes(4));
             <label class="form-label" for="<?php echo $id; ?>"><?php echo Text::_('COM_M365INTEGRATION_SUBSCRIBE_LINK_LABEL'); ?></label>
             <div class="input-group mb-2">
                 <input type="text" class="form-control" id="<?php echo $id; ?>" value="<?php echo $this->escape($sub['url']); ?>" readonly>
-                <button type="button" class="btn btn-secondary" data-m365integration-copy="<?php echo $id; ?>">
+                <button type="button" class="btn btn-primary" data-m365integration-copy="<?php echo $id; ?>">
                     <?php echo Text::_('COM_M365INTEGRATION_SUBSCRIBE_COPY'); ?>
                 </button>
             </div>

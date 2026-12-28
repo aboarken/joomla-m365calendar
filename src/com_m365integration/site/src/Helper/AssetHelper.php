@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Joomla\Component\M365integration\Site\Helper;
 
 use Joomla\CMS\Document\Document;
+use Joomla\Component\M365integration\Site\Display\Design;
 use Joomla\Registry\Registry;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -58,15 +59,9 @@ final class AssetHelper
 
         $wa->useStyle('m365integration.site');
 
-        // Accent colour: the one set in the options, otherwise the template's
-        // primary button colour (read in the browser by site.js).
-        $accent = strtolower(trim((string) $params->get('accent_color', '')));
-        $css    = '';
-
-        if (preg_match('/^#[0-9a-f]{6}$/', $accent)) {
-            // "!important" so that it wins over the colour site.js sets on the element.
-            $css .= '.m365integration{--m365integration-accent:' . $accent . ' !important;}';
-        }
+        // Colours set in the options. Without an accent colour, site.js reads
+        // the template's primary button colour in the browser.
+        $css = Design::colourCss($params->get('accent_color', ''), $params->get('highlight_color', ''));
 
         // Applies filter fields on change and reads the template's accent colour.
         $wa->useScript('m365integration.page');
@@ -82,6 +77,27 @@ final class AssetHelper
         if ($css !== '') {
             $wa->addInlineStyle($css, ['name' => 'm365integration.colors'], [], ['m365integration.site']);
         }
+    }
+
+    /**
+     * The classes of the page's wrapper for the designs chosen in the options.
+     *
+     * @param   Registry  $params  Merged component/menu params.
+     *
+     * @return  string
+     *
+     * @since   0.4.0
+     */
+    public static function designClasses(Registry $params): string
+    {
+        $parts = [];
+
+        foreach (array_keys(Design::PARTS) as $part) {
+            // Empty when the option was never saved: the part then has its default design.
+            $parts[$part] = $params->get('design_' . $part);
+        }
+
+        return Design::classes($params->get('design'), $parts);
     }
 
     /**

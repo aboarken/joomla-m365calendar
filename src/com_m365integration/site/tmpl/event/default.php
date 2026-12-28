@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
+use Joomla\Component\M365integration\Site\Helper\AssetHelper;
 use Joomla\Component\M365integration\Site\Helper\EventHelper;
 
 /**
@@ -29,11 +30,18 @@ $range      = EventHelper::dateRange($item, (string) $this->params->get('date_fo
 $categories = EventHelper::categories($item);
 $subject    = (string) $item->subject !== '' ? (string) $item->subject : Text::_('COM_M365INTEGRATION_EVENT_NO_SUBJECT');
 ?>
-<div class="m365integration m365integration-event<?php echo $this->pageclass_sfx; ?>">
+<div class="m365integration m365integration-event <?php echo AssetHelper::designClasses($this->params); ?><?php echo $this->pageclass_sfx; ?>">
     <?php // Own class names for the details and the buttons: their sizes do not depend on what a template does with Bootstrap's utility classes. ?>
     <article class="card m365integration-event-card m365integration-cal-<?php echo (int) $item->calendar_id; ?>">
         <div class="card-body">
-            <h1 class="card-title h2 m365integration-event-title"><?php echo $this->escape($subject); ?></h1>
+            <?php // The date tile repeats the day of "When" below: decoration only. ?>
+            <header class="m365integration-event-header">
+                <div class="m365integration-date" aria-hidden="true">
+                    <span class="m365integration-date-month"><?php echo $this->escape($range['month']); ?></span>
+                    <span class="m365integration-date-day"><?php echo $this->escape($range['day']); ?></span>
+                </div>
+                <h1 class="card-title h2 m365integration-event-title"><?php echo $this->escape($subject); ?></h1>
+            </header>
 
             <dl class="m365integration-event-details">
                 <div class="m365integration-event-detail">
@@ -82,7 +90,7 @@ $subject    = (string) $item->subject !== '' ? (string) $item->subject : Text::_
                 <?php if ((int) $this->params->get('show_add_to_calendar', 1) === 1) : ?>
                     <?php echo LayoutHelper::render(
                         'm365integration.add_to_calendar',
-                        ['links' => EventHelper::addToCalendarLinks($item, $this->itemId, true), 'id' => (int) $item->id],
+                        ['links' => EventHelper::addToCalendarLinks($item, $this->itemId, true), 'id' => (int) $item->id, 'main' => true],
                         null,
                         ['component' => 'com_m365integration']
                     ); ?>

@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
+use Joomla\Component\M365integration\Site\Helper\AssetHelper;
 use Joomla\Component\M365integration\Site\Helper\EventHelper;
 
 /**
@@ -30,7 +31,7 @@ $showFilters   = (int) $this->params->get('show_filter_bar', 1) === 1;
 // List / Month is a field of the filter box; the buttons are only used when the box is hidden.
 $showToggle    = (int) $this->params->get('show_view_toggle', 1) === 1 && !$showFilters;
 ?>
-<div class="m365integration m365integration-page<?php echo $this->pageclass_sfx; ?>">
+<div class="m365integration m365integration-page <?php echo AssetHelper::designClasses($this->params); ?><?php echo $this->pageclass_sfx; ?>">
     <?php if ($this->params->get('show_page_heading')) : ?>
         <div class="page-header">
             <h1><?php echo $this->escape($this->params->get('page_heading')); ?></h1>
