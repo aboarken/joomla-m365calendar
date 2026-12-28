@@ -6,6 +6,8 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
 ### Added
 - **Designs**: Options → Display has a **Design** for the calendar and the event page (*Classic*, *Soft cards*,
   *Minimal lines*, *Bold blocks*) and a look for each part that can differ from it: **Buttons**, **Event cards**,
@@ -347,6 +349,7 @@ First public release. Not yet tested on a live Joomla site.
 - Release workflow: pushing a tag `v<version>` builds the package and publishes it as a GitHub release.
 - Joomla 6 support for the task plugin's constructor (Joomla 5 still gets the dispatcher it requires).
 
+[0.4.0]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.4.0
 [0.3.4]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.4
 [0.3.3]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.3
 [0.3.2]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.2
