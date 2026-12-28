@@ -9,6 +9,10 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 ## [0.4.1] - 2026-12-28
 
 ### Changed
+- **The extension is now called M365 Integration** (was *Microsoft 365 Integration*): the package's name in the
+  extension list and on the update screen, the component's entry in the Components menu, its page titles, the
+  menu item type and the User Actions Log. Only the displayed name changes; `pkg_m365integration`,
+  `com_m365integration`, the database tables, URLs and options stay as they are.
 - **Calendar page buttons** ("Previous month", "Next month", "Add to my calendar", "Subscribe", the List/Month
   switch) are as large as the buttons of the event page: 48px high with 15px text for round buttons (they were
   40px with 14px text). Classic buttons keep their small size.
