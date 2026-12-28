@@ -6,6 +6,13 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+### Changed
+- **Calendar page buttons** ("Previous month", "Next month", "Add to my calendar", "Subscribe", the List/Month
+  switch) are as large as the buttons of the event page: 48px high with 15px text for round buttons (they were
+  40px with 14px text). Classic buttons keep their small size.
+- **Event cards**: slightly larger text. Title 20px (was 18px), date 16px (was 15px), location and calendar 15px
+  (was 14px), tags 14px (was 13px); the month's name above the list is 24px in the Classic design (was 22px).
+
 ## [0.4.0] - 2026-12-28
 
 ### Added
