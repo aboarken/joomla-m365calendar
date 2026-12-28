@@ -1179,6 +1179,22 @@
   z-index: 10;
 }
 
+/*
+ * From tablets up "Add to my calendar" stands at the end of the row (the right,
+ * or the left in right-to-left languages) and its menu opens under that end.
+ */
+@media (min-width: 768px) {
+  .m365integration .m365integration-event-actions .m365integration-add {
+    order: 1;
+    margin-inline-start: auto;
+  }
+
+  .m365integration .m365integration-event-actions .m365integration-add-menu {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+  }
+}
+
 /* A drawn arrowhead that points back: to the left, or to the right in right-to-left languages. */
 .m365integration .m365integration-event-back::before {
   content: "";

@@ -6,6 +6,11 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+### Changed
+- **Event page**: "Add to my calendar" stands at the end of the button row (the right; the left in right-to-left
+  languages) and its menu opens under that end. On phones the buttons stay under each other, "Add to my calendar"
+  first.
+
 ## [0.4.1] - 2026-12-28
 
 ### Changed
