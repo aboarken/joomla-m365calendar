@@ -6,6 +6,8 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-28
+
 ### Changed
 - **Calendar page buttons** ("Previous month", "Next month", "Add to my calendar", "Subscribe", the List/Month
   switch) are as large as the buttons of the event page: 48px high with 15px text for round buttons (they were
@@ -356,6 +358,7 @@ First public release. Not yet tested on a live Joomla site.
 - Release workflow: pushing a tag `v<version>` builds the package and publishes it as a GitHub release.
 - Joomla 6 support for the task plugin's constructor (Joomla 5 still gets the dispatcher it requires).
 
+[0.4.1]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.4.1
 [0.4.0]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.4.0
 [0.3.4]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.4
 [0.3.3]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.3
