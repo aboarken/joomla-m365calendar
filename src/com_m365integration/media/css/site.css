@@ -1095,6 +1095,7 @@
 }
 
 .m365integration .m365integration-event-title {
+  flex: 1 1 auto;
   min-width: 0;
   margin: 0;
   font-size: 1.75rem;
@@ -1102,6 +1103,40 @@
   line-height: 1.25;
   color: var(--m365integration-title-color);
   overflow-wrap: anywhere;
+}
+
+/*
+ * "Add to my calendar" at the top of the card, at the end of the title's row
+ * (as on the cards of the list). Its menu opens over the page, under that end.
+ */
+.m365integration .m365integration-event-header .m365integration-add {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  margin-inline-start: auto;
+}
+
+.m365integration .m365integration-event-header .m365integration-add-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  z-index: 10;
+}
+
+/* Phones and tablets: the button under the title, its menu under the button's start. */
+@media (max-width: 767.98px) {
+  .m365integration .m365integration-event-header {
+    flex-wrap: wrap;
+  }
+
+  .m365integration .m365integration-event-header .m365integration-add {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+  }
+
+  .m365integration .m365integration-event-header .m365integration-add-menu {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
 }
 
 .m365integration .m365integration-event-details {
@@ -1151,6 +1186,20 @@
   vertical-align: 0.1em;
 }
 
+/* The date with the "All day" tag at the end of its row (under the button of the header). */
+.m365integration .m365integration-event-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .m365integration .m365integration-event-when .m365integration-badge {
+    margin-inline-start: auto;
+  }
+}
+
 .m365integration .m365integration-event-categories {
   display: flex;
   flex-wrap: wrap;
@@ -1166,33 +1215,6 @@
   margin-top: 1.5rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--m365integration-line);
-}
-
-/* The menu opens over the page instead of pushing the other buttons aside. */
-.m365integration .m365integration-event-actions .m365integration-add {
-  position: relative;
-}
-
-.m365integration .m365integration-event-actions .m365integration-add-menu {
-  position: absolute;
-  inset-inline-start: 0;
-  z-index: 10;
-}
-
-/*
- * From tablets up "Add to my calendar" stands at the end of the row (the right,
- * or the left in right-to-left languages) and its menu opens under that end.
- */
-@media (min-width: 768px) {
-  .m365integration .m365integration-event-actions .m365integration-add {
-    order: 1;
-    margin-inline-start: auto;
-  }
-
-  .m365integration .m365integration-event-actions .m365integration-add-menu {
-    inset-inline-start: auto;
-    inset-inline-end: 0;
-  }
 }
 
 /* A drawn arrowhead that points back: to the left, or to the right in right-to-left languages. */

@@ -7,9 +7,12 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 ## [Unreleased]
 
 ### Changed
-- **Event page**: "Add to my calendar" stands at the end of the button row (the right; the left in right-to-left
-  languages) and its menu opens under that end. On phones the buttons stay under each other, "Add to my calendar"
-  first.
+- **Event page**: "Add to my calendar" is at the top of the card, at the end of the title's row (the right; the
+  left in right-to-left languages), as on the cards of the list; its menu opens under that end. On phones and
+  tablets it is under the title. "Open in Outlook" and "Back to the calendar" stay under the details. Template
+  overrides of `event/default.php` keep the button in the row under the details.
+- **Event page**: the "All day" tag is at the end of the date's row, under the button (it followed the date).
+  On phones and tablets it stays after the date.
 
 ## [0.4.1] - 2026-12-28
 
