@@ -6,6 +6,8 @@ database schema adds `sql/updates/{mysql,postgresql}/<version>.sql`.
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-29
+
 ### Changed
 - **Event page**: "Add to my calendar" is at the top of the card, at the end of the title's row (the right; the
   left in right-to-left languages), as on the cards of the list; its menu opens under that end. On phones and
@@ -370,6 +372,7 @@ First public release. Not yet tested on a live Joomla site.
 - Release workflow: pushing a tag `v<version>` builds the package and publishes it as a GitHub release.
 - Joomla 6 support for the task plugin's constructor (Joomla 5 still gets the dispatcher it requires).
 
+[0.4.2]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.4.2
 [0.4.1]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.4.1
 [0.4.0]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.4.0
 [0.3.4]: https://github.com/aboarken/joomla-m365integration/releases/tag/v0.3.4
