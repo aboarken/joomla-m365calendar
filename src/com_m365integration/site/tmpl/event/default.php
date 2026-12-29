@@ -41,16 +41,27 @@ $subject    = (string) $item->subject !== '' ? (string) $item->subject : Text::_
                     <span class="m365integration-date-day"><?php echo $this->escape($range['day']); ?></span>
                 </div>
                 <h1 class="card-title h2 m365integration-event-title"><?php echo $this->escape($subject); ?></h1>
+
+                <?php if ((int) $this->params->get('show_add_to_calendar', 1) === 1) : ?>
+                    <?php echo LayoutHelper::render(
+                        'm365integration.add_to_calendar',
+                        ['links' => EventHelper::addToCalendarLinks($item, $this->itemId, true), 'id' => (int) $item->id, 'main' => true],
+                        null,
+                        ['component' => 'com_m365integration']
+                    ); ?>
+                <?php endif; ?>
             </header>
 
             <dl class="m365integration-event-details">
                 <div class="m365integration-event-detail">
                     <dt><?php echo Text::_('COM_M365INTEGRATION_EVENT_WHEN'); ?></dt>
-                    <dd>
-                        <time datetime="<?php echo $this->escape($range['startIso']); ?>"><?php echo $this->escape($range['start']); ?></time>
-                        <?php if ($range['end'] !== '') : ?>
-                            &ndash; <time datetime="<?php echo $this->escape($range['endIso']); ?>"><?php echo $this->escape($range['end']); ?></time>
-                        <?php endif; ?>
+                    <dd class="m365integration-event-when">
+                        <span class="m365integration-event-when-date">
+                            <time datetime="<?php echo $this->escape($range['startIso']); ?>"><?php echo $this->escape($range['start']); ?></time>
+                            <?php if ($range['end'] !== '') : ?>
+                                &ndash; <time datetime="<?php echo $this->escape($range['endIso']); ?>"><?php echo $this->escape($range['end']); ?></time>
+                            <?php endif; ?>
+                        </span>
                         <?php if ($range['allDay']) : ?>
                             <span class="badge m365integration-badge m365integration-badge-type"><?php echo Text::_('COM_M365INTEGRATION_TYPE_ALLDAY'); ?></span>
                         <?php endif; ?>
@@ -87,15 +98,6 @@ $subject    = (string) $item->subject !== '' ? (string) $item->subject : Text::_
             </dl>
 
             <div class="m365integration-event-actions">
-                <?php if ((int) $this->params->get('show_add_to_calendar', 1) === 1) : ?>
-                    <?php echo LayoutHelper::render(
-                        'm365integration.add_to_calendar',
-                        ['links' => EventHelper::addToCalendarLinks($item, $this->itemId, true), 'id' => (int) $item->id, 'main' => true],
-                        null,
-                        ['component' => 'com_m365integration']
-                    ); ?>
-                <?php endif; ?>
-
                 <?php if ((int) $this->params->get('show_weblink', 0) === 1 && (string) $item->web_link !== '') : ?>
                     <a class="btn btn-outline-primary" href="<?php echo $this->escape($item->web_link); ?>" target="_blank" rel="noopener noreferrer">
                         <?php echo Text::_('COM_M365INTEGRATION_EVENT_OPEN_IN_OUTLOOK'); ?>
